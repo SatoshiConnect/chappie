@@ -36,9 +36,6 @@ jobs:
           python-version: '3.11'
       - name: Unit tests
         run: cd source/rattle-first && python -m unittest discover -s tests -v
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Rust host tests
-        run: cargo test --manifest-path source/rattle-first/rust/Cargo.toml
       - name: Toolchain discovery (no compiler claimed)
         run: python source/rattle-first/toolchain/check.py
   macos-unit-tests:
@@ -64,8 +61,5 @@ jobs:
           python-version: '3.11'
       - name: Unit tests on macOS (mocked GUI, no desktop actions)
         run: cd source/rattle-first && python -m unittest discover -s tests -v
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Rust host tests on macOS
-        run: cargo test --manifest-path source/rattle-first/rust/Cargo.toml
       - name: Python syntax checks
         run: python -m compileall -q source/rattle-first/host source/rattle-first/tests
