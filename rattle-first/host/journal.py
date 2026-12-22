@@ -5,6 +5,7 @@ No external tools are executed by this module.
 """
 import json
 import sqlite3
+import uuid
 from pathlib import Path
 from chappie_core import decide
 
@@ -65,6 +66,25 @@ class TaskJournal:
             self.db.execute("INSERT INTO events (task_id, request_id, from_state, to_state, version, result) VALUES (?,?,?,?,?,?)",
                             (task_id, request_id, state, requested_state, version + 1, json.dumps(decision)))
             return decision
+
+    def reconcile_interrupted(self):
+        """Fail-closed startup reconciliation: mark stale active tasks FAILED.
+
+        Tasks left RUNNING or VERIFYING by a previous process are never
+        resumed or executed. Each change is recorded as a normal journal
+        transition with a fresh request_id.
+        """
+        rows = self.db.execute(
+            "SELECT task_id, state, version FROM tasks "
+            "WHERE state IN ('RUNNING', 'VERIFYING') ORDER BY task_id").fetchall()
+        reconciled = []
+        for task_id, state, version in rows:
+            result = self.transition(str(uuid.uuid4()), task_id, "FAILED",
+                                     expected_version=version)
+            if result.get("allowed"):
+                reconciled.append({"task_id": task_id, "from_state": state})
+        return {"reason_code": "INTERRUPTED_BY_RESTART",
+                "reconciled": len(reconciled), "tasks": reconciled}
 
     def close(self):
         self.db.close()

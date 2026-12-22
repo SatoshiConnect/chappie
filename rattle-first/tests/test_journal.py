@@ -52,5 +52,23 @@ class JournalTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.j.create("task1")
 
+    def test_restart_reconciles_running_and_verifying(self):
+        self.j.transition("r1", "task1", "RUNNING")
+        self.j.create("task2")
+        self.j.transition("r2", "task2", "RUNNING")
+        self.j.transition("r3", "task2", "VERIFYING")
+        self.j.create("task3")
+        self.j.transition("r4", "task3", "RUNNING")
+        self.j.transition("r5", "task3", "VERIFYING")
+        self.j.transition("r6", "task3", "COMPLETED", verified_result=True)
+        self.j.close()
+        self.j = TaskJournal(self.path)
+        result = self.j.reconcile_interrupted()
+        self.assertEqual(result["reconciled"], 2)
+        self.assertEqual(self.j.state("task1")["state"], "FAILED")
+        self.assertEqual(self.j.state("task2")["state"], "FAILED")
+        self.assertEqual(self.j.state("task3")["state"], "COMPLETED")
+        self.assertEqual(self.j.reconcile_interrupted()["reconciled"], 0)
+
 if __name__ == "__main__":
     unittest.main()

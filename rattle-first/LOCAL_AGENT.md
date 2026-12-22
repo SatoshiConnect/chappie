@@ -15,15 +15,18 @@ Safety design:
 - JSON requests cannot supply approval, permission, shell command or tool name.
 - Only the allowlisted local actions from `local_control.py` are supported.
 - Every task ID is single-use. Repeat requests are rejected.
-- All executed launches stop at VERIFYING; no auto-completion.
-- Explicit interactive approval is required for every launch.
+- Explicit interactive approval is required for every launch. The dialog shows action, target, task ID and a request fingerprint. Default button is Deny. The request is denied on dialog timeout (30 seconds).
+- If the request changes between display and approval, the request is rejected (`REQUEST_CHANGED`).
+- Launch exit code alone never completes a task. After a reported launch the task enters VERIFYING.
+- A read-only probe (`launch_verifier.py`) checks whether the app process is running before and after the launch.
+- The task becomes COMPLETED only when the app was not running before and is running after (`VERIFIED_APP_RUNNING`). If it was already running, the result is inconclusive and the task stays VERIFYING. If it is not running after launch, the task becomes FAILED.
+- On startup, tasks left RUNNING or VERIFYING by a previous process become FAILED. A restart never resumes or authorizes a pending request.
 - Journal is saved in `~/.chappie/local.sqlite` (directory permission 0700).
 - No network listener, SSH, remote control, root permissions or unattended automation.
-- Tool success means the OS accepted the launch, **not** that the task was verified.
-- Crash recovery is journal-based but tasks left RUNNING need manual reconciliation.
 
 Known limitations:
-- Native approval is an experimental AppleScript UI, not an authenticated OS security boundary.
-- SQLite journal uses a single process connection; concurrent processes need locking and reconciliation.
+- Native approval is an experimental AppleScript UI, not an authenticated OS security boundary. A signed Swift approval app is still required for a real OS boundary (see `MAC_SETUP.md`).
+- The running-process probe proves process presence, not that a window opened or that the user saw it. URL launches and Finder cannot be independently verified.
+- SQLite journal uses a single process connection; concurrent processes need locking.
 - Integration with LibreChat, nanobot, OpenSkydive and Rattle compiler is not implemented.
-- Must be tested on the actual Mac before being trusted.
+- The full flow has not been run on the actual Mac yet. CI tests mock the GUI and the probe.

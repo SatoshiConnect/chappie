@@ -44,5 +44,72 @@ class LocalAgentTests(unittest.TestCase):
         result = process(self.journal, {"task_id":"x","action":"open_app","app":"Safari"}, approval=fail)
         self.assertEqual(result["state"], "FAILED")
 
+    def test_verified_launch_completes(self):
+        probes = iter([False, True])
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            approval=lambda _: {"executed":True,"reason_code":"EXECUTED"},
+            probe=lambda _: next(probes))
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["state"], "COMPLETED")
+        self.assertEqual(result["reason_code"], "VERIFIED_APP_RUNNING")
+        self.assertEqual(self.journal.state("x")["state"], "COMPLETED")
+
+    def test_app_not_running_after_launch_fails(self):
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            approval=lambda _: {"executed":True,"reason_code":"EXECUTED"},
+            probe=lambda _: False)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["reason_code"], "VERIFICATION_FAILED_APP_NOT_RUNNING")
+        self.assertEqual(self.journal.state("x")["state"], "FAILED")
+
+    def test_already_running_is_inconclusive(self):
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Finder"},
+            approval=lambda _: {"executed":True,"reason_code":"EXECUTED"},
+            probe=lambda _: True)
+        self.assertEqual(result["state"], "VERIFYING")
+        self.assertEqual(result["reason_code"], "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING")
+        self.assertEqual(self.journal.state("x")["state"], "VERIFYING")
+
+    def test_probe_unavailable_stays_verifying(self):
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            approval=lambda _: {"executed":True,"reason_code":"EXECUTED"},
+            probe=lambda _: None)
+        self.assertEqual(result["state"], "VERIFYING")
+        self.assertEqual(result["reason_code"], "VERIFICATION_UNAVAILABLE")
+        self.assertEqual(self.journal.state("x")["state"], "VERIFYING")
+
+    def test_probe_error_after_launch_fails_closed(self):
+        calls = []
+        def probe(_):
+            calls.append(1)
+            if len(calls) == 1:
+                return False
+            raise RuntimeError("probe failed")
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            approval=lambda _: {"executed":True,"reason_code":"EXECUTED"}, probe=probe)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["reason_code"], "VERIFICATION_ERROR")
+        self.assertEqual(self.journal.state("x")["state"], "FAILED")
+
+    def test_denied_request_never_probes_after_launch(self):
+        calls = []
+        def probe(_):
+            calls.append(1)
+            return False
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            approval=lambda _: {"executed":False,"reason_code":"USER_DENIED"}, probe=probe)
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["reason_code"], "USER_DENIED")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(self.journal.state("x")["state"], "FAILED")
+
 if __name__ == "__main__":
     unittest.main()

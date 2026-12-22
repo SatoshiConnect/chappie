@@ -4,7 +4,11 @@
 - Executable Python reference policy engine (not Rattle).
 - SQLite task journal with versioned transitions and request-id idempotency.
 - Recovery from SQLite on process restart.
-- GitHub Actions test workflow for the Python reference.
+- Fail-closed startup reconciliation: stale RUNNING/VERIFYING tasks become FAILED; pending broker proposals are cancelled.
+- Single-use local approval dialog bound to task ID and request fingerprint.
+- Independent post-launch verification by process probe; COMPLETED only after a verified launch.
+- Durable, transactional proposal ledger with single-use nonces and expiry.
+- GitHub Actions test workflow for the Python reference (Linux and macOS).
 
 ## Not implemented / not verified
 - Rattle compiler or formal verification on macOS M3.

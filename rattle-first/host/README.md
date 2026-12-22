@@ -7,7 +7,9 @@ cd rattle-first
 printf '%s\n' '{"action":"open_app","app":"Safari"}' | python3 host/mac_approval.py
 ```
 
-A macOS dialog displays **Deny** and **Allow Once**. Denying or closing the dialog never executes the action. The dialog times out after 30 seconds. Only Safari, TextEdit, Finder and HTTPS URL opening are allowlisted. No arbitrary shell or background remote control.
+A macOS dialog displays **Deny** and **Allow Once**, plus the action, target, task ID and a short request fingerprint. Denying, closing or ignoring the dialog never executes the action. The dialog times out after 30 seconds. If the request changes after display, it is rejected. Only Safari, TextEdit, Finder and HTTPS URL opening are allowlisted. No arbitrary shell or background remote control.
+
+`host/local_agent.py` uses this dialog. After launch it runs a read-only `pgrep` probe before and after the launch. The task becomes COMPLETED only if the app was not running before and is running after. Other outcomes stay VERIFYING or become FAILED.
 
 Security limits:
 - This is a local proof of concept, **not** an authenticated service.

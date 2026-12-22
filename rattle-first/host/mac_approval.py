@@ -2,7 +2,13 @@
 
 Reads one JSON request from stdin; a native modal dialog asks the logged-in
 user for permission. Never exposes a listening socket or a remote endpoint.
+
+The dialog shows the exact action, target, task ID (when present) and a short
+SHA-256 fingerprint of the request. If the request changes between display
+and approval, or the action is not allowlisted, the request is rejected and
+nothing executes. The dialog denies on timeout (30 seconds).
 """
+import hashlib
 import json
 import platform
 import subprocess
@@ -27,13 +33,48 @@ on run argv
 end run
 '''
 
+
+def request_fingerprint(request):
+    core = {key: request[key] for key in ("action", "app", "url") if key in request}
+    encoded = json.dumps(core, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:12]
+
+
+def _safe_text(value, limit=200):
+    if not isinstance(value, str):
+        return "<invalid>"
+    cleaned = "".join(ch if ch.isprintable() else "?" for ch in value)
+    return cleaned[:limit]
+
+
+def approval_message(request, fingerprint):
+    target = request.get("app") if request.get("action") == "open_app" else request.get("url")
+    lines = [
+        "CHAPPIE requests permission",
+        "Action: " + _safe_text(request.get("action")),
+        "Target: " + _safe_text(target),
+    ]
+    task_id = request.get("task_id")
+    if task_id is not None:
+        lines.append("Task: " + _safe_text(task_id, 128))
+    lines.append("Request code: " + fingerprint)
+    lines.append("This request is single-use and expires in 30 seconds.")
+    return "\n".join(lines)
+
+
 def approval_prompt(request, *, dialog_runner=None, system=None):
-    if classify(request) != "APPROVAL_REQUIRED":
-        return {"executed": False, "reason_code": classify(request)}
+    if not isinstance(request, dict):
+        return {"executed": False, "reason_code": "INVALID_REQUEST"}
+    classification = classify(request)
+    if classification != "APPROVAL_REQUIRED":
+        return {"executed": False, "reason_code": classification}
     if (system or platform.system()) != "Darwin":
         return {"executed": False, "reason_code": "MACOS_REQUIRED"}
-    target = request.get("app") if request["action"] == "open_app" else request.get("url")
-    message = "Allow CHAPPIE to " + request["action"] + "?\n" + target
+    try:
+        fingerprint = request_fingerprint(request)
+    except (TypeError, ValueError):
+        return {"executed": False, "reason_code": "INVALID_REQUEST"}
+    message = approval_message(request, fingerprint)
     if dialog_runner is None:
         dialog_runner = subprocess.run
     try:
@@ -43,7 +84,17 @@ def approval_prompt(request, *, dialog_runner=None, system=None):
         return {"executed": False, "reason_code": "APPROVAL_UNAVAILABLE"}
     if response.returncode != 0 or response.stdout.strip() != "APPROVED":
         return {"executed": False, "reason_code": "USER_DENIED"}
-    return execute(request, approved=True)
+    # Bind the approval to the request the user actually saw.
+    try:
+        after = request_fingerprint(request)
+        still_allowed = classify(request) == "APPROVAL_REQUIRED"
+    except (TypeError, ValueError):
+        after = None
+        still_allowed = False
+    if not still_allowed or after != fingerprint:
+        return {"executed": False, "reason_code": "REQUEST_CHANGED"}
+    return execute(request, approved=True, system=system)
+
 
 def main():
     if platform.system() != "Darwin":
@@ -57,6 +108,7 @@ def main():
     result = approval_prompt(request)
     print(json.dumps(result))
     return 0 if result.get("executed") else 1
+
 
 if __name__ == "__main__":
     sys.exit(main())
