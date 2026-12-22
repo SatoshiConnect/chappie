@@ -20,7 +20,8 @@ Safety design:
 - Launch exit code alone never completes a task. After a reported launch the task enters VERIFYING.
 - A read-only probe (`launch_verifier.py`) checks whether the app process is running before and after the launch.
 - The task becomes COMPLETED only when the app was not running before and is running after (`VERIFIED_APP_RUNNING`). If it was already running, the result is inconclusive and the task stays VERIFYING. If it is not running after launch, the task becomes FAILED.
-- On startup, tasks left RUNNING or VERIFYING by a previous process become FAILED. A restart never resumes or authorizes a pending request.
+- One agent process at a time: `LocalAgentSession` holds a POSIX `flock` lock file (`<db>.lock`, mode 0600) for its full lifetime, from before recovery until close. A second agent process on the same journal and ledger is rejected with `AGENT_ALREADY_RUNNING` (exit code 3). The lock is cooperative; processes that ignore it can still open the SQLite file.
+- On startup, tasks left RUNNING or VERIFYING by a previous process become FAILED. Pending broker proposals are cancelled. Startup recovery runs while the lock is held. A restart never resumes or authorizes a pending request.
 - Every request goes through `DurableBroker` in the same SQLite file (`~/.chappie/local.sqlite`, directory permission 0700). Each request gets a single-use nonce and a 60-second expiry. The user decision is recorded before any side effect. Expired, replayed or changed requests are rejected and never execute.
 - Broker history records the sequence `SUBMITTED`, `RECORDED` or `DENIED`/`EXPIRED`/`CANCELLED`/`MISMATCH`, then result events such as `EXECUTED`, `VERIFIED_APP_RUNNING`, or `VERIFICATION_FAILED_APP_NOT_RUNNING`.
 - On startup, pending broker proposals and stale `RUNNING`/`VERIFYING` tasks are invalidated. No work resumes.

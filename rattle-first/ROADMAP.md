@@ -9,6 +9,7 @@
 - Independent post-launch verification by process probe; COMPLETED only after a verified launch.
 - Durable, transactional proposal ledger with single-use nonces and expiry.
 - Local agent execution path uses the durable ledger: approval decision, expiry and lifecycle history apply to real launches.
+- Single-instance lock for the local agent: one process holds `<db>.lock` for the full session; a second process is rejected.
 - GitHub Actions test workflow for the Python reference (Linux and macOS).
 
 ## Verified upstream (2026-12-22)

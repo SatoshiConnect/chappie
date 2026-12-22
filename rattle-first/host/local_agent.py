@@ -4,6 +4,9 @@ Usage: python3 host/local_agent.py --db ~/.chappie/local.sqlite
 Reads JSON objects from stdin, one per line. Only interactive approval on macOS
 can execute a tool. Never accept an approval bit from input JSON.
 
+One process at a time: LocalAgentSession holds <db>.lock (flock, mode 0600)
+for the whole lifetime. A second process exits with AGENT_ALREADY_RUNNING.
+
 Every request goes through DurableBroker: the proposal gets a single-use nonce
 and an expiry time, the user decision is recorded in the ledger, and execution
 happens only when the broker records approval before expiry. The same SQLite
@@ -24,6 +27,7 @@ import uuid
 from pathlib import Path
 
 from durable_broker import DurableBroker
+from instance_lock import AlreadyRunning, InstanceLock
 from journal import TaskJournal
 from launch_verifier import is_running
 from local_control import classify, execute as execute_action
@@ -205,6 +209,76 @@ def _verify_after_launch(journal, broker, request, task_id, was_running, probe):
             "reason_code": "VERIFICATION_UNAVAILABLE"}
 
 
+class LocalAgentSession:
+    """Own the journal and ledger for one agent process under an exclusive lock.
+
+    The lock is held from before recovery until close, so a second process
+    cannot use the same journal or ledger at the same time. Startup
+    reconciliation also runs while the lock is held.
+    """
+
+    def __init__(self, path, *, clock=None, ttl_seconds=60):
+        self.path = Path(path)
+        self.clock = clock
+        self.ttl_seconds = ttl_seconds
+        self._lock = None
+        self.journal = None
+        self.broker = None
+        self.recovery = None
+
+    def __enter__(self):
+        lock = InstanceLock(str(self.path) + ".lock")
+        lock.__enter__()
+        try:
+            journal = TaskJournal(self.path)
+            try:
+                broker = DurableBroker(self.path, clock=self.clock,
+                                       ttl_seconds=self.ttl_seconds)
+            except BaseException:
+                journal.close()
+                raise
+            try:
+                # Never resume or authorize tasks/proposals left active by a previous process.
+                self.recovery = {
+                    "tasks": journal.reconcile_interrupted(),
+                    "broker": invalidate_pending(broker),
+                }
+            except BaseException:
+                broker.close()
+                journal.close()
+                raise
+            self._lock = lock
+            self.journal = journal
+            self.broker = broker
+            return self
+        except BaseException:
+            lock.__exit__(None, None, None)
+            raise
+
+    def process(self, request, **kwargs):
+        if self.journal is None or self.broker is None:
+            raise RuntimeError("session is not open")
+        return process(self.journal, request, broker=self.broker, **kwargs)
+
+    def close(self):
+        try:
+            if self.broker is not None:
+                self.broker.close()
+        finally:
+            try:
+                if self.journal is not None:
+                    self.journal.close()
+            finally:
+                if self._lock is not None:
+                    self._lock.__exit__(None, None, None)
+                    self._lock = None
+                self.journal = None
+                self.broker = None
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default=str(Path.home() / ".chappie" / "local.sqlite"))
@@ -215,21 +289,17 @@ def main():
     db = Path(args.db).expanduser()
     db.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(db.parent, 0o700)
-    journal = TaskJournal(db)
-    broker = DurableBroker(db)
     try:
-        # Never resume or authorize tasks/proposals left active by a previous process.
-        journal.reconcile_interrupted()
-        invalidate_pending(broker)
-        for line in sys.stdin:
-            try:
-                result = process(journal, json.loads(line), broker=broker)
-            except (ValueError, TypeError):
-                result = {"ok": False, "reason_code": "INVALID_JSON"}
-            print(json.dumps(result), flush=True)
-    finally:
-        broker.close()
-        journal.close()
+        with LocalAgentSession(db) as session:
+            for line in sys.stdin:
+                try:
+                    result = session.process(json.loads(line))
+                except (ValueError, TypeError):
+                    result = {"ok": False, "reason_code": "INVALID_JSON"}
+                print(json.dumps(result), flush=True)
+    except AlreadyRunning:
+        print(json.dumps({"ok": False, "reason_code": "AGENT_ALREADY_RUNNING"}))
+        return 3
     return 0
 
 
