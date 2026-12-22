@@ -2,15 +2,18 @@
 
 No real Mac, dialog or process runs here. File roots point at a temp dir.
 """
+import shutil
 import sys
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
+from action_verifier import probe, verification_codes
 from durable_broker import DurableBroker
 from local_agent import LocalAgentSession
-from local_control import classify, execute
+from local_control import ALLOWED_FILE_ROOTS, classify, execute
 from mac_approval import request_consent, request_fingerprint
 from tool_gateway import normalize_proposal
 
@@ -279,6 +282,83 @@ class GatewayAndAgentTests(unittest.TestCase):
         result = request_consent(request, system="Darwin", dialog_runner=dialog_runner)
         self.assertEqual(result["reason_code"], "REQUEST_CHANGED")
         self.assertIn("Target: pwd", seen[0])
+
+
+class PerActionProbeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.db = self.base / "local.sqlite"
+        # The broker re-checks file paths against the default file roots, so
+        # use a unique folder under the first default root and remove it after.
+        self.root = Path(ALLOWED_FILE_ROOTS[0]) / ("chappie-test-" + uuid.uuid4().hex)
+        self.root.mkdir(parents=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.tmp.cleanup()
+
+    def test_probes_check_file_postconditions(self):
+        note = self.root / "note.txt"
+        note.write_text("hello\n", encoding="utf-8")
+        missing = str(self.root / "missing.txt")
+        self.assertIs(probe({"action": "read_file", "path": str(note)}), True)
+        self.assertIs(probe({"action": "read_file", "path": missing}), False)
+        self.assertIs(probe({"action": "read_file", "path": str(self.root)}), False)
+        self.assertIsNone(probe({"action": "read_file"}))
+        self.assertIs(probe({"action": "list_directory", "path": str(self.root)}), True)
+        self.assertIs(probe({"action": "list_directory", "path": str(note)}), False)
+        self.assertIs(probe({"action": "write_file", "path": str(note), "content": "hello\n"}), True)
+        self.assertIs(probe({"action": "write_file", "path": str(note), "content": "other"}), False)
+        self.assertIs(probe({"action": "write_file", "path": missing, "content": "x"}), False)
+        self.assertIsNone(probe({"action": "write_file", "path": str(note)}))
+        self.assertIsNone(probe({"action": "open_url", "url": "https://example.org"}))
+        self.assertIsNone(probe({"action": "run_command", "argv": ["pwd"]}))
+        self.assertEqual(verification_codes("write_file"),
+                         ("VERIFIED_FILE_WRITTEN", "VERIFICATION_FAILED_FILE_NOT_WRITTEN"))
+        self.assertIsNone(verification_codes("shell"))
+
+    def test_agent_verifies_write_and_fails_missing_effect(self):
+        note = self.root / "note.txt"
+        def executor(request, *, approved=False):
+            if request["action"] == "write_file":
+                Path(request["path"]).write_text(request["content"], encoding="utf-8")
+            return {"executed": True, "reason_code": "EXECUTED"}
+        with LocalAgentSession(self.db) as session:
+            result = session.process(
+                {"task_id": "w1", "action": "write_file", "path": str(note), "content": "hello"},
+                consent=lambda _: {"approved": True, "reason_code": "USER_APPROVED"},
+                executor=executor)
+            self.assertEqual(result["state"], "COMPLETED")
+            self.assertEqual(result["reason_code"], "VERIFIED_FILE_WRITTEN")
+            result = session.process(
+                {"task_id": "w2", "action": "write_file", "path": str(self.root / "never.txt"),
+                 "content": "hello"},
+                consent=lambda _: {"approved": True, "reason_code": "USER_APPROVED"},
+                executor=lambda request, approved=True: {"executed": True, "reason_code": "EXECUTED"})
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["state"], "FAILED")
+            self.assertEqual(result["reason_code"], "VERIFICATION_FAILED_FILE_NOT_WRITTEN")
+            result = session.process(
+                {"task_id": "w3", "action": "read_file", "path": str(note)},
+                consent=lambda _: {"approved": True, "reason_code": "USER_APPROVED"},
+                executor=executor)
+            self.assertEqual(result["state"], "COMPLETED")
+            self.assertEqual(result["reason_code"], "VERIFIED_FILE_READABLE")
+            result = session.process(
+                {"task_id": "w4", "action": "write_file", "path": str(self.base / "outside.txt"),
+                 "content": "x"},
+                consent=lambda _: self.fail("consent invoked"))
+            self.assertEqual(result["reason_code"], "PATH_NOT_ALLOWED")
+        broker = DurableBroker(self.db)
+        try:
+            self.assertEqual(broker.history("w1"),
+                             ["SUBMITTED", "RECORDED", "EXECUTED", "VERIFIED_FILE_WRITTEN"])
+            self.assertEqual(broker.history("w2"),
+                             ["SUBMITTED", "RECORDED", "EXECUTED", "VERIFICATION_FAILED_FILE_NOT_WRITTEN"])
+            self.assertEqual(broker.pending(), [])
+        finally:
+            broker.close()
 
 
 if __name__ == "__main__":

@@ -3,10 +3,10 @@
 //! Every request goes through DurableBroker: single-use nonce, expiry, user
 //! decision recorded in the ledger, and execution only when the broker records
 //! approval before expiry. One process at a time via InstanceLock.
+use crate::action_verifier::{probe as action_probe, verification_codes};
 use crate::durable_broker::DurableBroker;
 use crate::instance_lock::{InstanceLock, LockError};
 use crate::journal::TaskJournal;
-use crate::launch_verifier::is_running;
 use crate::local_control::{all_allowed_fields, classify, proposal_from_request};
 use crate::mac_approval::request_consent;
 use crate::util::{home_dir, uuid_v4};
@@ -56,7 +56,7 @@ fn audit_code(reason: &str) -> String {
 }
 
 fn default_probe(request: &Value) -> Result<Option<bool>, String> {
-    Ok(is_running(request, None, None))
+    Ok(action_probe(request, None, None))
 }
 
 fn fail(journal: &TaskJournal, broker: &DurableBroker, task_id: &str, reason: &str) -> Value {
@@ -246,15 +246,25 @@ fn verify_after_launch(
     was_running: Option<bool>,
     probe: ProbeFn,
 ) -> Value {
-    if was_running.is_none() {
+    let action = request.get("action").and_then(Value::as_str).unwrap_or("");
+    let Some((verified_code, failed_code)) = verification_codes(action) else {
         broker.record_result(task_id, "VERIFICATION_UNAVAILABLE");
         return json!({"ok": true, "task_id": task_id, "state": "VERIFYING",
                       "reason_code": "VERIFICATION_UNAVAILABLE"});
-    }
-    if was_running == Some(true) {
-        broker.record_result(task_id, "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING");
-        return json!({"ok": true, "task_id": task_id, "state": "VERIFYING",
-                      "reason_code": "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING"});
+    };
+    // App launches compare before and after. Other actions check the result
+    // after execution; a result that was already true before is not a gate.
+    if action == "open_app" {
+        if was_running.is_none() {
+            broker.record_result(task_id, "VERIFICATION_UNAVAILABLE");
+            return json!({"ok": true, "task_id": task_id, "state": "VERIFYING",
+                          "reason_code": "VERIFICATION_UNAVAILABLE"});
+        }
+        if was_running == Some(true) {
+            broker.record_result(task_id, "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING");
+            return json!({"ok": true, "task_id": task_id, "state": "VERIFYING",
+                          "reason_code": "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING"});
+        }
     }
     let now_running = match probe(request) {
         Ok(value) => value,
@@ -269,9 +279,9 @@ fn verify_after_launch(
         Some(true) => {
             let completed = journal.transition(&uuid_v4(), task_id, "COMPLETED", true, Some(2));
             if completed.get("allowed") == Some(&Value::Bool(true)) {
-                broker.record_result(task_id, "VERIFIED_APP_RUNNING");
+                broker.record_result(task_id, verified_code);
                 json!({"ok": true, "task_id": task_id, "state": "COMPLETED",
-                       "reason_code": "VERIFIED_APP_RUNNING"})
+                       "reason_code": verified_code})
             } else {
                 broker.record_result(task_id, "VERIFICATION_ERROR");
                 json!({"ok": false, "task_id": task_id, "state": "VERIFYING",
@@ -279,10 +289,10 @@ fn verify_after_launch(
             }
         }
         Some(false) => {
-            broker.record_result(task_id, "VERIFICATION_FAILED_APP_NOT_RUNNING");
+            broker.record_result(task_id, failed_code);
             journal.transition(&uuid_v4(), task_id, "FAILED", false, Some(2));
             json!({"ok": false, "task_id": task_id, "state": "FAILED",
-                   "reason_code": "VERIFICATION_FAILED_APP_NOT_RUNNING"})
+                   "reason_code": failed_code})
         }
         None => {
             broker.record_result(task_id, "VERIFICATION_UNAVAILABLE");

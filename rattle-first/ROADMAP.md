@@ -14,6 +14,7 @@
 - Mission 1 command path: simple English and Thai open commands map to allowlisted requests. Real results are saved as experiences with factual lessons.
 - Cross-platform approval dialog: macOS `osascript`, Linux `zenity`, Windows PowerShell `MessageBox`.
 - Cross-platform launch and verification: `open -a`/`pgrep` on macOS, `xdg-open`/app program/`pgrep` on Linux, app program/`rundll32`/`tasklist` on Windows.
+- Per-action verification probes wired into the local agent: `read_file` (file is readable UTF-8), `list_directory` (directory is listable), `write_file` (file content matches the approved content), `open_app` (process probe). `open_url` and `run_command` have no read-only probe and stay `VERIFICATION_UNAVAILABLE`.
 - GitHub Actions test workflow: Python reference tests (Linux and macOS) and Rust host tests on Linux, macOS and Windows.
 
 ## Verified upstream (2026-12-22)
@@ -25,7 +26,7 @@
 - Real Safari launch and native dialog test on a MacBook.
 - Real approval dialog, launch and verification on macOS, Linux and Windows desktops. Rust tests ran on a Linux VM with injected runners only.
 - LLM reasoning, planning, tool selection, browser control beyond opening an HTTPS URL, file and terminal control, skill library, nanobot, LibreChat and Ollama integration.
-- Mission 2 action schemas are defined and validated only (read_file, list_directory, write_file, run_command); their execution and verification probes are not implemented.
+- Mission 2 action schemas are defined and validated only (read_file, list_directory, write_file, run_command); their execution is not implemented. Their verification probes exist and are unit-tested with injected executors, not yet run with real execution.
 - Rattle compiler build, Rattle source compilation, or formal verification. Official Rattle still targets x86-64 Linux only and cannot start processes.
 - Rattle language implementation of the policy (draft `rattle/src/main.rt` only; crate manifest and test functions added, not compiled).
 - Cross-process concurrency and multi-host transaction semantics.

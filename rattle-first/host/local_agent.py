@@ -12,11 +12,13 @@ and an expiry time, the user decision is recorded in the ledger, and execution
 happens only when the broker records approval before expiry. The same SQLite
 file stores the task journal and the broker ledger.
 
-After a reported launch the task enters VERIFYING. A read-only probe checks
-whether the app is running before and after the launch. The task becomes
-COMPLETED only when an independent probe proves the transition from not
-running to running. Otherwise the task stays VERIFYING (inconclusive or
-unavailable) or becomes FAILED (verified not running / probe error).
+After a reported execution the task enters VERIFYING. Read-only probes check
+one result per action. For open_app the app must not run before and must run
+after. For read_file, list_directory and write_file the probe checks the file
+system after execution. open_url and run_command have no probe. The task
+becomes COMPLETED only when the probe observes the result. Otherwise it stays
+VERIFYING (inconclusive or unavailable) or becomes FAILED (not observed or
+probe error).
 """
 import argparse
 import json
@@ -26,10 +28,10 @@ import sys
 import uuid
 from pathlib import Path
 
+from action_verifier import probe as action_probe, verification_codes
 from durable_broker import DurableBroker
 from instance_lock import AlreadyRunning, InstanceLock
 from journal import TaskJournal
-from launch_verifier import is_running
 from local_control import ACTION_FIELDS, ALLOWED_FIELDS, classify, execute as execute_action
 from mac_approval import request_consent
 from session_recovery import invalidate_pending
@@ -112,7 +114,7 @@ def _process_with_broker(journal, request, proposal, task_id, broker, *,
         broker.decide(nonce, proposal, "cancel")
         return {"ok": False, "reason_code": first["reason_code"]}
     if probe is None:
-        probe = is_running
+        probe = action_probe
     was_running = _safe_probe(probe, request)
 
     if approval is not None:
@@ -166,14 +168,24 @@ def _process_with_broker(journal, request, proposal, task_id, broker, *,
 
 
 def _verify_after_launch(journal, broker, request, task_id, was_running, probe):
-    if was_running is None:
+    action = request.get("action") if isinstance(request, dict) else None
+    codes = verification_codes(action)
+    if codes is None:
         broker.record_result(task_id, "VERIFICATION_UNAVAILABLE")
         return {"ok": True, "task_id": task_id, "state": "VERIFYING",
                 "reason_code": "VERIFICATION_UNAVAILABLE"}
-    if was_running is True:
-        broker.record_result(task_id, "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING")
-        return {"ok": True, "task_id": task_id, "state": "VERIFYING",
-                "reason_code": "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING"}
+    verified_code, failed_code = codes
+    # App launches compare before and after. Other actions check the result
+    # after execution; a result that was already true before is not a gate.
+    if action == "open_app":
+        if was_running is None:
+            broker.record_result(task_id, "VERIFICATION_UNAVAILABLE")
+            return {"ok": True, "task_id": task_id, "state": "VERIFYING",
+                    "reason_code": "VERIFICATION_UNAVAILABLE"}
+        if was_running is True:
+            broker.record_result(task_id, "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING")
+            return {"ok": True, "task_id": task_id, "state": "VERIFYING",
+                    "reason_code": "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING"}
     try:
         now_running = probe(request)
     except Exception:
@@ -185,17 +197,17 @@ def _verify_after_launch(journal, broker, request, task_id, was_running, probe):
         completed = journal.transition(str(uuid.uuid4()), task_id, "COMPLETED",
                                        verified_result=True, expected_version=2)
         if completed.get("allowed"):
-            broker.record_result(task_id, "VERIFIED_APP_RUNNING")
+            broker.record_result(task_id, verified_code)
             return {"ok": True, "task_id": task_id, "state": "COMPLETED",
-                    "reason_code": "VERIFIED_APP_RUNNING"}
+                    "reason_code": verified_code}
         broker.record_result(task_id, "VERIFICATION_ERROR")
         return {"ok": False, "task_id": task_id, "state": "VERIFYING",
                 "reason_code": completed.get("reason_code", "VERIFICATION_FAILED")}
     if now_running is False:
-        broker.record_result(task_id, "VERIFICATION_FAILED_APP_NOT_RUNNING")
+        broker.record_result(task_id, failed_code)
         journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=2)
         return {"ok": False, "task_id": task_id, "state": "FAILED",
-                "reason_code": "VERIFICATION_FAILED_APP_NOT_RUNNING"}
+                "reason_code": failed_code}
     broker.record_result(task_id, "VERIFICATION_UNAVAILABLE")
     return {"ok": True, "task_id": task_id, "state": "VERIFYING",
             "reason_code": "VERIFICATION_UNAVAILABLE"}

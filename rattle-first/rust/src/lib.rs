@@ -3,6 +3,7 @@
 //! Fail-closed policy, durable journals, approval ledger, scoped local actions,
 //! startup recovery, verification probes and Mission 1 experience memory.
 
+pub mod action_verifier;
 pub mod approval_broker;
 pub mod approval_dialog;
 pub mod audit_log;
