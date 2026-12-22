@@ -6,19 +6,20 @@ the launch, and save the experience.
 ## Run on a MacBook
 
 ```sh
-cd rattle-first
-python3 host/mission1.py "open Safari"
+cd rattle-first/rust
+cargo build --release
+./target/release/mission1 "open Safari"
 ```
 
 Thai commands also work:
 
 ```sh
-python3 host/mission1.py "เปิด Safari"
+./target/release/mission1 "เปิด Safari"
 ```
 
 What happens:
-1. `command_parser.py` accepts only a simple open command for an allowlisted app (`Safari`, `TextEdit`, `Finder`). Extra words, shell text and other apps are rejected.
-2. `mission1.py` takes the single-instance lock on `<db>.lock` for the whole task.
+1. `command_parser.rs` accepts only a simple open command for an allowlisted app (`Safari`, `TextEdit`, `Finder`). Extra words, shell text and other apps are rejected.
+2. `mission1.rs` takes the single-instance lock on `<db>.lock` for the whole task.
 3. The native Allow Once / Deny dialog asks the user. The dialog shows the action, target, task ID and request code. The request expires in 60 seconds.
 4. The broker records approval before any launch. Denied, expired or changed requests never execute.
 5. `open -a Safari` runs only after recorded approval.
@@ -28,9 +29,19 @@ What happens:
 
 Exit code is 0 only for `COMPLETED`. Other results return 1. Output is one JSON line.
 
+## Short MacBook test steps
+
+1. Open Terminal on the MacBook, run `cd rattle-first/rust`, then `cargo build --release` and `cargo --version`.
+2. Quit Safari, so the before-probe sees it is not running.
+3. Run `./target/release/mission1 "open Safari"`. Click **Allow Once** in the dialog within 60 seconds.
+4. Pass only if exit code is 0, JSON shows `"state": "COMPLETED"` and `"reason_code": "VERIFIED_APP_RUNNING"`, and Safari is running.
+5. Repeat with `./target/release/mission1 "เปิด Safari"`.
+6. Quit Safari, run again and click **Deny**. Pass if exit code is 1, JSON shows `"state": "FAILED"` and `"reason_code": "USER_DENIED"`, and Safari does not open.
+7. Check the saved records: `sqlite3 ~/.chappie/local.sqlite "select task_id, command, state, reason_code, lesson from experiences order by seq desc limit 3;"`.
+
 ## What is verified here
 
-Tests cover command parsing (English and Thai), rejection of unsafe or unknown commands, the locked broker flow, denial, failed verification, experience storage and duplicate rejection. On this Linux host the default path returns `FAILED` with `MACOS_REQUIRED` and saves that lesson.
+Rust tests cover command parsing (English and Thai), rejection of unsafe or unknown commands, the locked broker flow, denial, failed verification, experience storage and duplicate rejection. The Python reference tests are still kept for parity. On this Linux host the default path returns `FAILED` with `MACOS_REQUIRED` and saves that lesson.
 
 ## Limits
 
@@ -39,3 +50,4 @@ Tests cover command parsing (English and Thai), rejection of unsafe or unknown c
 - This path does not use an LLM yet. It uses a fixed parser for simple open commands.
 - The approval dialog is an AppleScript prototype, not a signed OS security boundary.
 - A second agent process on the same database is rejected. The lock is cooperative.
+- The Python reference uses `python3 host/mission1.py`; both hosts share the same on-disk table formats.
