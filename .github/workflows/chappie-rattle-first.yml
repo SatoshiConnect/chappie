@@ -14,14 +14,27 @@ jobs:
   reference-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: feat/rattle-first-starter
-          persist-credentials: false
+      # Temporary REST archive fallback for repositories reporting SHA-256
+      # object format to Git clients expecting SHA-1.
+      - name: Download source archive without git checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -o source.tar.gz \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${REF}"
+          mkdir -p source
+          tar -xzf source.tar.gz -C source --strip-components=1
+          test -f source/rattle-first/host/chappie_core.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Unit tests
-        run: cd rattle-first && python -m unittest discover -s tests -v
+        run: cd source/rattle-first && python -m unittest discover -s tests -v
       - name: Toolchain discovery (no compiler claimed)
-        run: python rattle-first/toolchain/check.py
+        run: python source/rattle-first/toolchain/check.py
