@@ -97,7 +97,7 @@ fn has_dot_segment(text: &str) -> bool {
         .any(|part| part == "." || part == "..")
 }
 
-/// Resolve an absolute path like Python Path.resolve(strict=False): follow
+/// Resolve an absolute path like `Path.resolve(strict=False)`: follow
 /// symlinks on the longest existing prefix, then normalize the rest.
 fn resolve_path(path: &Path) -> Result<PathBuf, ()> {
     let mut existing = path.to_path_buf();

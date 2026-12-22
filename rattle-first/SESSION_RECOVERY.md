@@ -10,4 +10,4 @@ there is not yet a process lock, authenticated session, or integrated
 entrypoint that enforces this call. This module alone is not a complete
 crash-recovery implementation.
 
-Run tests: `cd rattle-first && python3 -m unittest discover -s tests -v`.
+Run tests: `cd rattle-first/rust && cargo test`.

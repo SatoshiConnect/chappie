@@ -11,8 +11,8 @@ event-to-proposal binding, and integrity verification.
 
 Run unit tests:
 ```sh
-cd rattle-first
-python3 -m unittest discover -s tests -v
+cd rattle-first/rust
+cargo test
 ```
 
 Next: integrate audit with the broker using a single transactional lifecycle,

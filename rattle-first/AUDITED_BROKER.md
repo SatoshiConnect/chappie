@@ -1,6 +1,6 @@
 # CHAPPIE v1.0 — Audited Broker prototype
 
-`host/audited_broker.py` connects the in-memory ApprovalBroker and the
+`rust/src/audited_broker.rs` connects the in-memory ApprovalBroker and the
 SQLite AuditLog. Submissions and terminal decisions are recorded. There is
 **no tool execution**, no authenticated approval UI, and no external agent
 connection. Approval arguments are test seams only and must not be exposed
@@ -8,8 +8,8 @@ to an LLM or a network endpoint.
 
 Tests:
 ```sh
-cd rattle-first
-python3 -m unittest discover -s tests -v
+cd rattle-first/rust
+cargo test
 ```
 
 Limitations:

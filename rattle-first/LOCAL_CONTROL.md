@@ -10,18 +10,19 @@ wallet operations or remote access are exposed.
 
 The JSON-lines CLI is **dry-run only**: it never invokes the local desktop.
 A trusted on-device approval UI must be built before connecting to nanobot,
-LibreChat, OpenSkydive or any LLM. The current `approved` Python parameter is
+LibreChat, OpenSkydive or any LLM. The current `approved` Rust parameter is
 only a test seam, not an authentication mechanism; do not expose it via API.
 
 Run tests:
 ```sh
-cd rattle-first
-python3 -m unittest discover -s tests -v
+cd rattle-first/rust
+cargo test
 ```
 
 Example dry run:
 ```sh
-printf '%s\n' '{"action":"open_app","app":"Safari"}' | python3 host/local_control.py
+cd rattle-first
+printf '%s\n' '{"action":"open_app","app":"Safari"}' | cargo run --quiet --manifest-path rust/Cargo.toml --bin local_control
 ```
 
 Expected: `{"executed":false,"reason_code":"APPROVAL_REQUIRED"}`.

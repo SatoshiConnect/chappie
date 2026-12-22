@@ -1,11 +1,11 @@
 # CHAPPIE Rattle First — Phase 0/1 Starter
 
-**Status:** Rust local control host for **macOS, Linux and Windows**. The Python
-host stays as a parity reference and test oracle. Mission 1 has a local command
-path: one natural-language open command, interactive approval, verified launch,
-and a saved experience. **No Rattle source, compiler execution, or formal proof
-has been completed.** There is no Ollama, planning, skill library or nanobot
-integration yet. See `MISSION1.md`.
+**Status:** Rust local control host for **macOS, Linux and Windows**. Rust is the
+only runtime; the former Python host and tests were removed. Mission 1 has a
+local command path: one natural-language open command, interactive approval,
+verified launch, and a saved experience. **No Rattle source, compiler execution,
+or formal proof has been completed.** There is no Ollama, planning, skill
+library or nanobot integration yet. See `MISSION1.md`.
 
 ## Run Mission 1 (macOS, Linux, Windows)
 
@@ -33,21 +33,28 @@ cd rust
 cargo test
 ```
 
-Python reference (3.9+, Linux and macOS):
+Policy check example:
 
 ```sh
-python3 -m unittest discover -s tests -v
-printf '%s\n' '{"protocol_version":1,"request_id":"r1","task_id":"t1","operation":"transition","current_state":"VERIFYING","requested_state":"COMPLETED","verified_result":false}' | python3 host/chappie_core.py
+cd rust
+printf '%s\n' '{"protocol_version":1,"request_id":"r1","task_id":"t1","operation":"transition","current_state":"VERIFYING","requested_state":"COMPLETED","verified_result":false}' | cargo run --quiet --bin chappie_core
 ```
 
 Expected denial: `VERIFICATION_REQUIRED`.
+
+Rattle toolchain discovery (read-only, never runs a compiler):
+
+```sh
+cd rust
+cargo run --quiet --bin toolchain_check -- ../toolchain/upstream.json
+```
 
 ## Rattle-first migration gates
 
 1. Independently verify the real Rattle upstream and ARM64 build instructions.
 2. Pin a source commit; build/test in an isolated environment on the target Mac.
 3. Implement `core/CONTRACT.md` in verified Rattle syntax supported by that build.
-4. Execute the same test vectors against Python/Rust and Rattle; compare results.
+4. Execute the same test vectors against the Rust host and Rattle; compare results.
 5. Confirm proof-checker output independently from runtime unit tests.
 6. Add IPC, persistent journal, permissions and model adapters only after gates pass.
 

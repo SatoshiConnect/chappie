@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 toolchain/check.py
+cargo run --quiet --manifest-path rust/Cargo.toml --bin toolchain_check -- toolchain/upstream.json
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
   echo "Unsupported official target: requires Linux x86_64." >&2
   exit 2

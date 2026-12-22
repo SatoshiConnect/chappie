@@ -2,7 +2,7 @@
 
 ## Implemented
 - Rust local control host for macOS, Linux and Windows: fail-closed policy, journals, durable broker, single-instance lock, approval dialog, launch, verification probes and experience memory.
-- Python reference host kept as a parity reference and test oracle (not Rattle).
+- Rust is the only runtime. The former Python reference host and Python tests were removed.
 - SQLite task journal with versioned transitions and request-id idempotency.
 - Recovery from SQLite on process restart.
 - Fail-closed startup reconciliation: stale RUNNING/VERIFYING tasks become FAILED; pending broker proposals are cancelled.
@@ -15,7 +15,8 @@
 - Cross-platform approval dialog: macOS `osascript`, Linux `zenity`, Windows PowerShell `MessageBox`.
 - Cross-platform launch and verification: `open -a`/`pgrep` on macOS, `xdg-open`/app program/`pgrep` on Linux, app program/`rundll32`/`tasklist` on Windows.
 - Per-action verification probes wired into the local agent: `read_file` (file is readable UTF-8), `list_directory` (directory is listable), `write_file` (file content matches the approved content), `open_app` (process probe). `open_url` and `run_command` have no read-only probe and stay `VERIFICATION_UNAVAILABLE`.
-- GitHub Actions test workflow: Python reference tests (Linux and macOS) and Rust host tests on Linux, macOS and Windows.
+- GitHub Actions test workflow: Rust host tests on Linux, macOS and Windows, plus toolchain discovery on Linux.
+- Rust toolchain discovery binary `toolchain_check` replaces the former Python `check.py`. `run-smoke.sh`, `run-rattle-gate.sh` and CI call it.
 
 ## Verified upstream (2026-12-22)
 - Official Rattle upstream: https://github.com/anthropics/rattle at pinned commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`, Apache-2.0.
@@ -37,4 +38,4 @@
 1. Provision an x86-64 Linux host with at least 32 GiB memory and 10 GB free disk.
 2. Build the compiler from the pinned commit and record its SHA and version.
 3. Compile and prove a minimal Rattle transition function; fix `rattle/src/main.rt` against the pinned compiler.
-4. Differential-test the Rattle implementation against the Python reference.
+4. Differential-test the Rattle implementation against the Rust host vectors.

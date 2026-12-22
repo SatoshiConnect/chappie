@@ -1,7 +1,7 @@
 # Rattle Core Contract (language-neutral)
 
 Rattle is the **target implementation**, not yet implemented or compiled here.
-The repository contains a Python executable reference implementation only.
+The repository contains a Rust executable implementation. No Python host is used.
 
 Input: one JSON object per line with protocol_version=1, request_id, task_id,
 operation="transition", current_state, requested_state, verified_result.
@@ -19,8 +19,9 @@ See `toolchain/UPSTREAM.md` and `toolchain/upstream.json`.
 
 This draft lives in `rattle/src/main.rt` with a crate manifest in
 `rattle/BUILD.bazel`. It uses the Rust dialect for a first compile smoke-test.
-The Rattle transitions are checked against the Python reference by
-`tests/test_rattle_source.py`. Functional contracts in AnTT are still missing.
+The Rattle transitions must match the Rust `chappie_core` transitions.
+Differential tests against the Rust host and functional contracts in AnTT are
+still missing.
 
 Next: build the compiler from the pinned commit on a suitable x86-64 Linux host,
 compile and prove a matching Rattle module, and run identical test vectors.

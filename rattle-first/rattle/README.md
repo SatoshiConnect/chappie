@@ -1,8 +1,8 @@
 # CHAPPIE Rattle policy crate (experimental)
 
 Status: **not compiled and not proved.** This is the Rattle source draft of the
-policy in `core/CONTRACT.md`. The Python reference in `host/chappie_core.py` is
-the only executable implementation.
+policy in `core/CONTRACT.md`. The Rust implementation in
+`rust/src/chappie_core.rs` is the only executable implementation.
 
 ## Files
 
@@ -49,6 +49,6 @@ proof until it actually runs.
 2. Move the test functions into a `rattle_test` target if the binary rule cannot run them.
 3. Add AnTT contracts and proofs that `transition_allowed` matches
    `core/CONTRACT.md`, including "COMPLETED requires verified_result true".
-4. Differential-test the Rattle kernel against the Python reference vectors.
+4. Differential-test the Rattle kernel against the Rust host vectors.
 5. Only then connect the Rattle kernel to the host. The host stays the
    authority for approval, permissions, idempotency and audit.

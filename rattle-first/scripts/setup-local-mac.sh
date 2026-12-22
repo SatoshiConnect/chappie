@@ -7,10 +7,11 @@ if [ "$(uname -s)" != "Darwin" ]; then
 fi
 BASE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$BASE_DIR"
-command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 required" >&2; exit 2; }
-python3 host/doctor.py
-python3 -m unittest discover -s tests -v
+command -v cargo >/dev/null 2>&1 || { echo "ERROR: Rust toolchain (cargo) required" >&2; exit 2; }
+cargo build --release --manifest-path rust/Cargo.toml
+./rust/target/release/doctor
+cargo test --manifest-path rust/Cargo.toml
 echo
 echo "No software installed, no permissions changed."
 echo "To run Mission 1 with interactive approval, run:"
-echo "python3 host/mission1.py 'open Safari'"
+echo "./rust/target/release/mission1 'open Safari'"

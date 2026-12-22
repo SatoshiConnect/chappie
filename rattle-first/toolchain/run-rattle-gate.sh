@@ -82,7 +82,6 @@ write_versions() {
     printf 'bazel: '; bazel --version 2>/dev/null | head -1 || echo missing
     printf 'rustc: '; rustc --version 2>/dev/null | head -1 || echo missing
     printf 'cargo: '; cargo --version 2>/dev/null | head -1 || echo missing
-    printf 'python3: '; python3 --version 2>&1 || echo missing
     printf 'bash: %s\n' "${BASH_VERSION:-unknown}"
   } > "$out" 2>&1
 }
@@ -170,18 +169,7 @@ run_step() {
   return "$rc"
 }
 
-read_pin() {
-  python3 - "$PIN_FILE" <<'PY' 2>/dev/null
-import json, sys
-try:
-    pin = json.load(open(sys.argv[1], encoding="utf-8"))
-    print(pin["repository"])
-    print(pin["pinned_commit"])
-    print(pin["license"])
-except Exception:
-    sys.exit(1)
-PY
-}
+TOOLCHAIN_CHECK=(cargo run --quiet --manifest-path "$ROOT/rust/Cargo.toml" --bin toolchain_check -- "$PIN_FILE")
 
 # ---------- Host preflight ----------
 BLOCKED_REASONS=()
@@ -223,7 +211,7 @@ else
   add_check "bash_4_4" "no" "${BASH_VERSION:-unknown}"
 fi
 
-for tool in gcc git python3 bazel rustup cargo sha256sum; do
+for tool in gcc git bazel rustup cargo sha256sum; do
   if command -v "$tool" >/dev/null 2>&1; then
     add_check "tool_${tool}" "yes" "$(command -v "$tool")"
   else
@@ -236,17 +224,16 @@ PINNED_COMMIT="unknown"
 PIN_LICENSE="unknown"
 if [ ! -f "$PIN_FILE" ]; then
   add_check "upstream_pin" "no" "missing $PIN_FILE"
-elif PIN_OUT=$(read_pin); then
-  UPSTREAM_REPO=$(printf '%s\n' "$PIN_OUT" | sed -n '1p')
-  PINNED_COMMIT=$(printf '%s\n' "$PIN_OUT" | sed -n '2p')
-  PIN_LICENSE=$(printf '%s\n' "$PIN_OUT" | sed -n '3p')
+elif UPSTREAM_REPO=$("${TOOLCHAIN_CHECK[@]}" --field repository 2>/dev/null) \
+  && PINNED_COMMIT=$("${TOOLCHAIN_CHECK[@]}" --field pinned_commit 2>/dev/null) \
+  && PIN_LICENSE=$("${TOOLCHAIN_CHECK[@]}" --field license 2>/dev/null); then
   if printf '%s' "$PINNED_COMMIT" | grep -Eq '^[0-9a-f]{40}$' && [ -n "$UPSTREAM_REPO" ]; then
     add_check "upstream_pin" "yes" "${UPSTREAM_REPO} @ ${PINNED_COMMIT} (${PIN_LICENSE})"
   else
     add_check "upstream_pin" "no" "invalid repository or commit in $PIN_FILE"
   fi
 else
-  add_check "upstream_pin" "no" "cannot parse $PIN_FILE (python3 required)"
+  add_check "upstream_pin" "no" "cannot parse $PIN_FILE (toolchain_check failed)"
 fi
 
 if [ "${#BLOCKED_REASONS[@]}" -gt 0 ]; then

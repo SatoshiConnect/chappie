@@ -10,7 +10,7 @@ Verified on 2026-12-22 from primary sources only.
 - License: Apache-2.0
 - Status: research preview. The upstream README says it is not maintained, does not accept contributions, and is not security audited. It must not be used for deployment or to verify untrusted code.
 
-The machine-readable pin is `toolchain/upstream.json`. `toolchain/check.py` reads it.
+The machine-readable pin is `toolchain/upstream.json`. The Rust binary `toolchain_check` (`rust/src/bin/toolchain_check.rs`) reads it.
 
 ## Supported platform and build cost
 
@@ -22,7 +22,7 @@ The machine-readable pin is `toolchain/upstream.json`. `toolchain/check.py` read
 
 ## Target machine impact
 
-The Apple MacBook Pro M3 (16 GB, macOS ARM64) cannot run or build the official Rattle compiler. Do not attempt native compilation there. Use an x86-64 Linux host with enough memory, or stay on the Python reference host.
+The Apple MacBook Pro M3 (16 GB, macOS ARM64) cannot run or build the official Rattle compiler. Do not attempt native compilation there. Use an x86-64 Linux host with enough memory, or stay on the Rust host.
 
 ## What upstream proves and does not prove
 
@@ -48,4 +48,4 @@ The Apple MacBook Pro M3 (16 GB, macOS ARM64) cannot run or build the official R
 - [ ] Compiler built from the pinned commit on an x86-64 Linux host with 32 GiB memory.
 - [ ] `rattle/src/main.rt` compiled and proved.
 - [ ] AnTT contracts and proofs added.
-- [ ] Differential tests against the Python reference.
+- [ ] Differential tests against the Rust host.

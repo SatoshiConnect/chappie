@@ -8,7 +8,7 @@ The official compiler targets **x86-64 Linux with AVX2 only**. It is a research 
 
 ## Mac M3 workflow
 
-Do not attempt native official compilation on macOS ARM64. Building from source needs 32 GiB memory, 4 to 6 hours, and about 10 GB disk. An M3 with 16 GB is not a bootstrap host. Use a separate x86-64 Linux host with enough memory, or stay on the Python reference host.
+Do not attempt native official compilation on macOS ARM64. Building from source needs 32 GiB memory, 4 to 6 hours, and about 10 GB disk. An M3 with 16 GB is not a bootstrap host. Use a separate x86-64 Linux host with enough memory, or stay on the Rust host.
 
 ## Build prerequisites and procedure
 
@@ -20,9 +20,9 @@ Do not attempt native official compilation on macOS ARM64. Building from source 
 6. Run `bash toolchain/run-smoke.sh` for target, memory, pin, and binary checks.
 7. Port `rattle/src/main.rt` into a Bazel target matching the pinned compiler's documented syntax; compile and run it. Record command, exit code, stdout, stderr, SHA and version.
 8. Add real proof contracts in AnTT and run the upstream proof checker. Capture proof artifacts.
-9. Only after that implement IPC adapter and differential tests against the Python reference.
+9. Only after that implement IPC adapter and differential tests against the Rust host.
 
-**Important:** `run-smoke.sh` checks prerequisites only; it does not compile Rattle source. The experimental `.rt` file has not been compiled or proved. CI tests are Python-only until an appropriately resourced x86-64 runner is provisioned.
+**Important:** `run-smoke.sh` checks prerequisites only; it does not compile Rattle source. The experimental `.rt` file has not been compiled or proved. `toolchain_check` (Rust, `rust/src/bin/toolchain_check.rs`) performs the read-only discovery; CI runs it on Linux until an appropriately resourced x86-64 runner is provisioned.
 
 ## Repeatable gate script
 

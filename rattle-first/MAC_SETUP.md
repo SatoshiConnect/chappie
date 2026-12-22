@@ -12,19 +12,19 @@ cd /path/to/chappie/rattle-first
 sh scripts/setup-local-mac.sh
 ```
 
-The script checks macOS prerequisites and runs unit tests. It does not
-install software, grant permissions, or start background processes.
+The script builds the Rust host, runs the doctor check and Rust unit tests.
+It does not install software, grant permissions, or start background processes.
 
 ## Interactive test
 
 ```sh
-printf '%s\n' '{"task_id":"demo-deny-001","action":"open_app","app":"Safari"}' | python3 host/local_agent.py
+./rust/target/release/mission1 "open Safari"
 ```
 
-First choose **Deny**. Repeat with a different task ID and choose
+First choose **Deny**. Run again with a different command and choose
 **Allow Once**. Compare the JSON result. The journal is located at
-`~/.chappie/local.sqlite`. A successful launch remains VERIFYING
-until independently confirmed.
+`~/.chappie/local.sqlite`. The task becomes `COMPLETED` only after the
+process probe confirms that Safari is running.
 
 ## Boundaries
 

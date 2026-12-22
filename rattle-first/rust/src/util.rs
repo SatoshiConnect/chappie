@@ -68,7 +68,7 @@ pub fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Python str.isprintable() approximation used for dialog text.
+/// Replace control characters so dialog text stays printable.
 pub fn safe_text(value: Option<&serde_json::Value>, limit: usize) -> String {
     let text = match value.and_then(|v| v.as_str()) {
         Some(s) => s,
