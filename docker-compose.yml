@@ -1,8 +1,9 @@
 services:
   librechat:
     image: ghcr.io/danny-avila/librechat-dev:latest
+    profiles: ["librechat"]
     ports:
-      - "127.0.0.1:${LIBRECHAT_PORT:-3080}:3080"
+      - "127.0.0.1:${LIBRECHAT_PORT:-3001}:3080"
     environment:
       HOST: 0.0.0.0
       PORT: 3080
@@ -21,6 +22,7 @@ services:
     restart: unless-stopped
 
   mongodb:
+    profiles: ["librechat"]
     image: mongo:7
     volumes:
       - mongo_data:/data/db
@@ -36,8 +38,8 @@ services:
       NANOBOT_WORKSPACE: /data/workspace
     volumes:
       - ./nanobot-data:/data
-    expose:
-      - "8000"
+    ports:
+      - "${CHAPPIE_BIND:-127.0.0.1}:${CHAPPIE_PORT:-3000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
       interval: 10s

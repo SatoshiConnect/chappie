@@ -3,6 +3,7 @@ import os
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
@@ -29,6 +30,39 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Chappie Nanobot Adapter", lifespan=lifespan)
+WEB = Path(__file__).parent / "web"
+
+
+@app.get("/", include_in_schema=False)
+async def home():
+    from fastapi.responses import FileResponse
+
+    return FileResponse(WEB / "index.html")
+
+
+@app.post("/ui/chat")
+async def ui_chat(payload: dict[str, Any]) -> dict[str, str]:
+    """Browser-facing local chat endpoint. Authentication stays server side."""
+    if bot is None:
+        raise HTTPException(status_code=503, detail="Nanobot SDK is not ready")
+    text = payload.get("message")
+    history = payload.get("history", [])
+    if not isinstance(text, str) or not text.strip():
+        raise HTTPException(status_code=400, detail="message must not be empty")
+    turns = []
+    if isinstance(history, list):
+        for item in history[-20:]:
+            if isinstance(item, dict) and item.get("role") in {"user", "assistant"} and isinstance(item.get("content"), str):
+                turns.append(f"{item['role'].upper()}: {item['content']}")
+    turns.append(f"USER: {text.strip()}")
+    prompt = "Continue this conversation and answer the latest user message. Use available tools when useful.\n\n" + "\n\n".join(turns)
+    request_id = f"chappie-web:{uuid.uuid4()}"
+    try:
+        async with run_lock:
+            result = await bot.run(prompt, session_key=request_id, channel="chappie-web", chat_id=request_id, ephemeral=True)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Nanobot agent failed: {exc}") from exc
+    return {"reply": result.content}
 
 
 def authorize(authorization: str | None) -> None:
