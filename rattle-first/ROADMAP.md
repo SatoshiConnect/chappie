@@ -10,6 +10,7 @@
 - Durable, transactional proposal ledger with single-use nonces and expiry.
 - Local agent execution path uses the durable ledger: approval decision, expiry and lifecycle history apply to real launches.
 - Single-instance lock for the local agent: one process holds `<db>.lock` for the full session; a second process is rejected.
+- Mission 1 command path: simple English and Thai open commands map to allowlisted requests. Real results are saved as experiences with factual lessons.
 - GitHub Actions test workflow for the Python reference (Linux and macOS).
 
 ## Verified upstream (2026-12-22)
@@ -18,6 +19,8 @@
 - See `toolchain/UPSTREAM.md` and `toolchain/upstream.json`.
 
 ## Not implemented / not verified
+- Real Safari launch and native dialog test on a MacBook.
+- LLM reasoning, planning, tool selection, browser control beyond opening an HTTPS URL, file and terminal control, skill library, nanobot, LibreChat and Ollama integration.
 - Rattle compiler build, Rattle source compilation, or formal verification.
 - Rattle language implementation of the policy (draft `rattle/src/main.rt` only; crate manifest and test functions added, not compiled).
 - Cross-process concurrency and multi-host transaction semantics.

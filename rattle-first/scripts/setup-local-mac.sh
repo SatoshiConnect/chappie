@@ -12,5 +12,5 @@ python3 host/doctor.py
 python3 -m unittest discover -s tests -v
 echo
 echo "No software installed, no permissions changed."
-echo "To test interactive approval, run:"
-echo "printf '%s\\n' '{\"task_id\":\"demo-001\",\"action\":\"open_app\",\"app\":\"Safari\"}' | python3 host/local_agent.py"
+echo "To run Mission 1 with interactive approval, run:"
+echo "python3 host/mission1.py 'open Safari'"

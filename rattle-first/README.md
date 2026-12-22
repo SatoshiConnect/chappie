@@ -1,8 +1,16 @@
 # CHAPPIE Rattle First — Phase 0/1 Starter
 
-**Status:** Runnable Python reference host and contract tests. **No Rattle source, compiler execution, or formal proof has been completed.** This is not CHAPPIE AI and has no Ollama, memory, desktop, browser, robotics or nanobot integration yet.
+**Status:** Runnable Python reference host and contract tests. Mission 1 has a local command path: one natural-language open command, interactive approval, verified launch, and a saved experience. **No Rattle source, compiler execution, or formal proof has been completed.** There is no Ollama, planning, skill library or nanobot integration yet. See `MISSION1.md`.
 
-## Run (Python 3.9+)
+## Run Mission 1 (macOS)
+
+```sh
+python3 host/mission1.py "open Safari"
+```
+
+See `MISSION1.md` for the flow, evidence and limits.
+
+## Run tests (Python 3.9+)
 
 ```sh
 cd rattle-first
