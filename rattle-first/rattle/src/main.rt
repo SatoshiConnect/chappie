@@ -1,0 +1,34 @@
+// CHAPPIE Rattle policy kernel — experimental source.
+// Target: official Rattle compiler on x86_64 Linux.
+// Not compiled or formally verified as of this commit.
+// The host remains the authority for external side effects.
+
+enum State {
+    Pending,
+    Running,
+    Verifying,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+fn transition_allowed(current: State, next: State, verified: bool) -> bool {
+    match (current, next) {
+        (State::Pending, State::Running) => true,
+        (State::Pending, State::Cancelled) => true,
+        (State::Running, State::Verifying) => true,
+        (State::Running, State::Failed) => true,
+        (State::Running, State::Cancelled) => true,
+        (State::Verifying, State::Completed) => verified,
+        (State::Verifying, State::Failed) => true,
+        (State::Failed, State::Pending) => true,
+        _ => false,
+    }
+}
+
+fn main() {
+    // First compiler smoke-test. No privileged operations.
+    assert!(transition_allowed(State::Pending, State::Running, false));
+    assert!(!transition_allowed(State::Verifying, State::Completed, false));
+    assert!(transition_allowed(State::Verifying, State::Completed, true));
+}
