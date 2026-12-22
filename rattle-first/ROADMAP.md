@@ -21,6 +21,7 @@
 ## Not implemented / not verified
 - Real Safari launch and native dialog test on a MacBook.
 - LLM reasoning, planning, tool selection, browser control beyond opening an HTTPS URL, file and terminal control, skill library, nanobot, LibreChat and Ollama integration.
+- Mission 2 action schemas are defined and validated only (read_file, list_directory, write_file, run_command); their execution and verification probes are not implemented.
 - Rattle compiler build, Rattle source compilation, or formal verification.
 - Rattle language implementation of the policy (draft `rattle/src/main.rt` only; crate manifest and test functions added, not compiled).
 - Cross-process concurrency and multi-host transaction semantics.

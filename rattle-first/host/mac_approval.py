@@ -39,8 +39,19 @@ end run
 '''
 
 
+TARGET_FIELDS = {
+    "open_app": "app",
+    "open_url": "url",
+    "read_file": "path",
+    "list_directory": "path",
+    "write_file": "path",
+    "run_command": "argv",
+}
+
+
 def request_fingerprint(request):
-    core = {key: request[key] for key in ("action", "app", "url") if key in request}
+    keys = ("action", "app", "url", "path", "content", "argv")
+    core = {key: request[key] for key in keys if key in request}
     encoded = json.dumps(core, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:12]
 
@@ -52,13 +63,28 @@ def _safe_text(value, limit=200):
     return cleaned[:limit]
 
 
+def _target_text(request):
+    action = request.get("action")
+    key = TARGET_FIELDS.get(action)
+    if key is None:
+        return None
+    value = request.get(key)
+    if action == "run_command" and isinstance(value, list):
+        if all(isinstance(part, str) for part in value):
+            return " ".join(value)
+        return None
+    return value if isinstance(value, str) else None
+
+
 def approval_message(request, fingerprint):
-    target = request.get("app") if request.get("action") == "open_app" else request.get("url")
+    target = _target_text(request)
     lines = [
         "CHAPPIE requests permission",
         "Action: " + _safe_text(request.get("action")),
         "Target: " + _safe_text(target),
     ]
+    if request.get("action") == "write_file" and isinstance(request.get("content"), str):
+        lines.append("Content bytes: " + str(len(request["content"].encode("utf-8"))))
     task_id = request.get("task_id")
     if task_id is not None:
         lines.append("Task: " + _safe_text(task_id, 128))

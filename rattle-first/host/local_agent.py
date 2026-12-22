@@ -30,12 +30,9 @@ from durable_broker import DurableBroker
 from instance_lock import AlreadyRunning, InstanceLock
 from journal import TaskJournal
 from launch_verifier import is_running
-from local_control import classify, execute as execute_action
+from local_control import ACTION_FIELDS, ALLOWED_FIELDS, classify, execute as execute_action
 from mac_approval import request_consent
 from session_recovery import invalidate_pending
-
-ALLOWED_FIELDS = frozenset({"action", "app", "url", "task_id"})
-
 
 def _safe_probe(probe, request):
     try:
@@ -53,15 +50,10 @@ def _audit_code(reason):
 def _proposal_for(request):
     """Return the exact proposal payload for an allowlisted action, or None."""
     action = request["action"]
-    if action == "open_app":
-        if set(request) != {"task_id", "action", "app"}:
-            return None
-        return {"task_id": request["task_id"], "action": action, "app": request["app"]}
-    if action == "open_url":
-        if set(request) != {"task_id", "action", "url"}:
-            return None
-        return {"task_id": request["task_id"], "action": action, "url": request["url"]}
-    return None
+    fields = ACTION_FIELDS.get(action)
+    if fields is None or set(request) != fields:
+        return None
+    return {key: request[key] for key in sorted(fields)}
 
 
 TERMINAL_OR_REJECTED = frozenset({
