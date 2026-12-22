@@ -13,6 +13,11 @@ Invariants:
 3. Invalid/missing data is denied (fail closed).
 4. No implicit authorization for tools, wallets, production or robots.
 
-Next: verify the official Rattle repository, licensing, syntax, compiler and
-proof tooling; implement a matching Rattle module and run identical test vectors.
-Do not label reference unit tests as formal verification.
+Upstream verified on 2026-12-22: https://github.com/anthropics/rattle at commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56, Apache-2.0, x86-64 Linux only.
+See `toolchain/UPSTREAM.md` and `toolchain/upstream.json`.
+
+Next: build the compiler from the pinned commit on a suitable x86-64 Linux host,
+compile and prove a matching Rattle module, and run identical test vectors.
+The compiler has not been built here, and `rattle/src/main.rt` has not been
+compiled or proved. Do not label reference unit tests as formal verification.

@@ -11,16 +11,20 @@
 - Local agent execution path uses the durable ledger: approval decision, expiry and lifecycle history apply to real launches.
 - GitHub Actions test workflow for the Python reference (Linux and macOS).
 
+## Verified upstream (2026-12-22)
+- Official Rattle upstream: https://github.com/anthropics/rattle at pinned commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`, Apache-2.0.
+- Target is x86-64 Linux with AVX2 only. Bootstrap needs 32 GiB memory and 4 to 6 hours. macOS ARM64 is not supported.
+- See `toolchain/UPSTREAM.md` and `toolchain/upstream.json`.
+
 ## Not implemented / not verified
-- Rattle compiler or formal verification on macOS M3.
-- Rattle language implementation of the policy.
+- Rattle compiler build, Rattle source compilation, or formal verification.
+- Rattle language implementation of the policy (draft `rattle/src/main.rt` only).
 - Cross-process concurrency and multi-host transaction semantics.
 - Runtime permission enforcement, tool execution, Ollama, cloud models, robot control.
 - Security audit and production readiness.
 
 ## Next gates
-1. Verify Rattle upstream and supported compiler target using primary documentation.
-2. Build Rattle hello-world and a minimal verified transition function.
-3. Differential-test Rattle implementation against Python reference.
-4. Design durable tool outbox and recovery before side-effecting tools.
-5. Implement capability-limited Rust host; require explicit approval for risky actions.
+1. Provision an x86-64 Linux host with at least 32 GiB memory and 10 GB free disk.
+2. Build the compiler from the pinned commit and record its SHA and version.
+3. Compile and prove a minimal Rattle transition function; fix `rattle/src/main.rt` against the pinned compiler.
+4. Differential-test the Rattle implementation against the Python reference.
