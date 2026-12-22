@@ -1,0 +1,19 @@
+{
+  "providers": {
+    "custom": {
+      "apiKey": "${MODEL_API_KEY}",
+      "apiBase": "https://openrouter.ai/api/v1"
+    }
+  },
+  "modelPresets": {
+    "primary": {
+      "provider": "custom",
+      "model": "REPLACE_WITH_MODEL_ID_FROM_YOUR_PROVIDER"
+    }
+  },
+  "agents": {
+    "defaults": {
+      "modelPreset": "primary"
+    }
+  }
+}
