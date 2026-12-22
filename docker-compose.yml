@@ -14,8 +14,10 @@ services:
     volumes:
       - ./librechat.yaml:/app/librechat.yaml:ro
     depends_on:
-      - mongodb
-      - gateway
+      mongodb:
+        condition: service_started
+      gateway:
+        condition: service_healthy
     restart: unless-stopped
 
   mongodb:
@@ -28,6 +30,7 @@ services:
     build: ./gateway
     environment:
       NANOBOT_API_KEY: ${NANOBOT_API_KEY:?Set NANOBOT_API_KEY in .env}
+      MODEL_API_KEY: ${MODEL_API_KEY:?Set MODEL_API_KEY in .env}
       NANOBOT_MODEL: ${NANOBOT_MODEL:-nanobot}
       NANOBOT_CONFIG: /data/config.json
       NANOBOT_WORKSPACE: /data/workspace
@@ -35,6 +38,12 @@ services:
       - ./nanobot-data:/data
     expose:
       - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     restart: unless-stopped
 
 volumes:
