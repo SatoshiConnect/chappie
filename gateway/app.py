@@ -1,5 +1,7 @@
 import asyncio
 import os
+import time
+import uuid
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -18,6 +20,8 @@ run_lock = asyncio.Lock()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global bot
+    if not TOKEN:
+        raise RuntimeError("NANOBOT_API_KEY must be configured")
     bot = Nanobot.from_config(config_path=CONFIG, workspace=WORKSPACE)
     yield
     if bot is not None:
@@ -28,33 +32,91 @@ app = FastAPI(title="Chappie Nanobot Adapter", lifespan=lifespan)
 
 
 def authorize(authorization: str | None) -> None:
-    if TOKEN and authorization != f"Bearer {TOKEN}":
+    if authorization != f"Bearer {TOKEN}":
         raise HTTPException(status_code=401, detail="Invalid API key")
+
+
+def text_content(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return "".join(
+            str(part.get("text", ""))
+            for part in value
+            if isinstance(part, dict) and part.get("type") in {"text", "input_text"}
+        )
+    return ""
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, str]:
+    return {"status": "ok" if bot is not None else "starting"}
 
 
 @app.get("/v1/models")
 async def models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     authorize(authorization)
-    return {"object": "list", "data": [{"id": MODEL, "object": "model", "owned_by": "nanobot"}]}
+    return {
+        "object": "list",
+        "data": [{"id": MODEL, "object": "model", "owned_by": "chappie"}],
+    }
 
 
 @app.post("/v1/chat/completions")
-async def chat(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> JSONResponse:
+async def chat(
+    payload: dict[str, Any],
+    authorization: str | None = Header(default=None),
+) -> JSONResponse:
     authorize(authorization)
     if bot is None:
         raise HTTPException(status_code=503, detail="Nanobot SDK is not ready")
     if payload.get("stream"):
-        raise HTTPException(status_code=501, detail="Streaming is not implemented by this adapter yet")
-    messages = payload.get("messages", [])
-    user_text = "\\n".join(str(item.get("content", "")) for item in messages if item.get("role") == "user")
-    if not user_text:
+        raise HTTPException(status_code=501, detail="Streaming is not supported yet")
+
+    messages = payload.get("messages")
+    if not isinstance(messages, list):
+        raise HTTPException(status_code=400, detail="messages must be an array")
+
+    turns = []
+    for item in messages:
+        if not isinstance(item, dict) or item.get("role") not in {"system", "user", "assistant"}:
+            continue
+        text = text_content(item.get("content"))
+        if text:
+            turns.append(f"{item['role'].upper()}: {text}")
+    if not turns or not any(item.startswith("USER: ") for item in turns):
         raise HTTPException(status_code=400, detail="A user message is required")
-    conversation = str(payload.get("conversation_id") or payload.get("user") or "default")
+
+    prompt = (
+        "Continue this conversation. Follow system messages as instructions. "
+        "Answer the latest user message and use available tools when useful.\n\n"
+        + "\n\n".join(turns)
+    )
+    request_id = f"librechat:{uuid.uuid4()}"
     try:
         async with run_lock:
-            result = await bot.run(user_text, session_key=f"librechat:{conversation}", channel="librechat", chat_id=conversation)
+            result = await bot.run(
+                prompt,
+                session_key=request_id,
+                channel="librechat",
+                chat_id=request_id,
+                ephemeral=True,
+            )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Nanobot agent failed: {exc}") from exc
-    return JSONResponse({"id": "chappie-response", "object": "chat.completion", "created": 0,
-                         "model": payload.get("model", MODEL), "choices": [{"index": 0,
-                         "message": {"role": "assistant", "content": result.content}, "finish_reason": "stop"}]})
+
+    return JSONResponse(
+        {
+            "id": f"chatcmpl-{uuid.uuid4().hex}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": payload.get("model", MODEL),
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": result.content},
+                    "finish_reason": "stop",
+                }
+            ],
+        }
+    )
