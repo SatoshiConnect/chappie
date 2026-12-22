@@ -1,27 +1,35 @@
 # Chappie
 
-Chappie is intended to be a ChatGPT-like AI companion that can converse, maintain user-controlled memory, choose models that fit the user's needs and budget, and use an agent runtime to carry out tasks.
+Chappie aims to be a ChatGPT-like AI companion that can converse, maintain user-controlled memory, choose models that fit a task and budget, and use an agent runtime to carry out tasks.
 
 ## Product direction
 
 Users should be able to start with hosted models without downloading large model files. They can choose available free-tier, lower-cost, or older models when suitable, and optionally connect local models when their hardware supports them. Model choice and any automatic routing should remain visible and under user control.
 
-LibreChat is the proposed starting point for the chat UI and provider access. Nanobot is the proposed agent runtime for tool-using tasks. Chappie must add the user-controlled memory, budget-aware model selection, routing policy, and safe tool permissions that make the combined experience a coherent companion. Nanobot does not itself provide automatic model training from every conversation.
+LibreChat provides the proposed chat interface and provider access. Nanobot provides an agent runtime for tool-using tasks. Chappie adds companion memory, budget-aware model selection, routing policy, and safer tool permissions. The complete vision and staged roadmap are in [docs/product-vision.md](docs/product-vision.md).
 
-See [the full product vision and roadmap](docs/product-vision.md) for the user experience, architecture, boundaries, phases, and acceptance criteria.
+## Run the starter locally
 
-## Current prototype direction
+Requirements: Docker Desktop or Docker Engine with the Compose plugin, an internet connection, and a model provider key. This starter does not download local model weights.
 
-The branch contains a LibreChat deployment, a Nanobot SDK adapter, and starter configuration. The adapter is an early integration experiment. It currently handles non-streaming text requests and serializes SDK calls. It does not yet implement the complete product direction above, model price/catalog routing, multi-user memory isolation, or user-facing memory controls.
+1. Clone this repository and enter its directory.
+2. Copy `.env.example` to `.env`.
+3. Replace `CREDS_KEY`, `CREDS_IV`, `NANOBOT_API_KEY`, and `MODEL_API_KEY` with values for your setup. Keep `.env` private.
+4. Copy `nanobot-data/config.example.json` to `nanobot-data/config.json`.
+5. In that config, replace `REPLACE_WITH_MODEL_ID_FROM_YOUR_PROVIDER` with a model ID offered by the configured OpenRouter-compatible endpoint. `MODEL_API_KEY` supplies the provider key. Free model availability varies by provider.
+6. Run `docker compose up --build`.
+7. Open http://localhost:3080, create a LibreChat account, and choose **Chappie Nanobot**.
 
-Nanobot's gateway is not an OpenAI Chat Completions endpoint, so the adapter uses the Python SDK directly. The proposed architecture treats ordinary chat generation and Nanobot tool execution as related but distinct paths. Integration details must be verified against the selected releases before the stack is considered production-ready.
+The config example is only a starting point. To use another hosted provider or a compatible local inference server, edit its provider URL and model settings. Local inference may require downloading model files separately.
 
-## Local setup
+## What works in this starter
 
-1. Copy `.env.example` to `.env` and set unique values for `CREDS_KEY` and `NANOBOT_API_KEY`.
-2. Create `nanobot-data/config.json` in the Nanobot configuration format. Configure a provider, model, and permitted tools.
-3. Create `nanobot-data/workspace/`.
-4. Run `docker compose up --build`.
-5. Open http://localhost:3080 and select **Chappie Nanobot**.
+LibreChat provides the chat UI. The private adapter presents a non-streaming OpenAI-compatible chat endpoint and calls the Nanobot Python SDK. It passes the conversation turns supplied by LibreChat into Nanobot on each request, so replies can use the conversation context without relying on a guessed conversation ID. Nanobot can invoke tools that are enabled in its configuration.
 
-LibreChat is bound to localhost. MongoDB and the adapter use the private Compose network. Keep `.env` private and review enabled Nanobot tools before exposing the stack beyond localhost.
+The adapter serializes requests through one Nanobot SDK instance. It accepts text message content. Streaming and image/audio inputs are not supported yet. Nanobot's gateway is not used as a chat-completions endpoint.
+
+## Not implemented yet
+
+This starter is not the complete Chappie vision. It does not include a model catalog or price-based router, user-facing long-term memory controls, multi-user isolation testing, or confirmation and audit flows for consequential tools. Nanobot session persistence is not currently used by the adapter. Review the roadmap before treating it as production-ready.
+
+LibreChat is bound to localhost. MongoDB and the adapter are private to the Compose network. Review enabled Nanobot tools before exposing this stack beyond localhost.
