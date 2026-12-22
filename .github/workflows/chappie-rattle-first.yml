@@ -1,4 +1,4 @@
-name: CHAPPIE Rattle-first reference tests
+name: CHAPPIE Rattle-first tests
 on:
   push:
     paths:
@@ -34,11 +34,37 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Unit tests
+      - name: Python reference tests
         run: cd source/rattle-first && python -m unittest discover -s tests -v
       - name: Toolchain discovery (no compiler claimed)
         run: python source/rattle-first/toolchain/check.py
-  macos-unit-tests:
+  rust-host-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Download source archive without git checkout
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -o source.tar.gz \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${REF}"
+          mkdir -p source
+          tar -xzf source.tar.gz -C source --strip-components=1
+          test -f source/rattle-first/rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust host tests (${{ matrix.os }})
+        run: cargo test --manifest-path source/rattle-first/rust/Cargo.toml
+  macos-reference-tests:
     runs-on: macos-latest
     steps:
       - name: Download source archive without git checkout
@@ -59,7 +85,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Unit tests on macOS (mocked GUI, no desktop actions)
+      - name: Python reference tests on macOS (mocked GUI, no desktop actions)
         run: cd source/rattle-first && python -m unittest discover -s tests -v
       - name: Python syntax checks
         run: python -m compileall -q source/rattle-first/host source/rattle-first/tests
