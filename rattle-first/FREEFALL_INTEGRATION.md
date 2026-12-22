@@ -11,7 +11,7 @@ Use CHAPPIE's Rust core for durable task state, approval and experience memory, 
 1. Inspect upstream source/release and install Freefall independently, following its official instructions. macOS Screen Recording and Accessibility grants must be approved manually in System Settings for the Freefall app.
 2. Ensure the `freefall` executable is on PATH (or set `CHAPPIE_FREEFALL_BIN` to an absolute executable path). Verify the upstream CLI version and `freefall run --help` before using.
 3. From `rattle-first/rust`, run `cargo run --bin freefall_bridge -- "describe what to do"`.
-4. The bridge intentionally invokes `freefall run TASK` without `--live`, which upstream documents as dry-run by default. Do not assume this is safe after upgrading upstream without checking the CLI contract.
+4. The bridge intentionally invokes `freefall run --dry-run --text TASK` with explicit `--dry-run --text` flags. Do not assume this is safe after upgrading upstream without checking the CLI contract.
 
 ## Limitations and acceptance gates
 
