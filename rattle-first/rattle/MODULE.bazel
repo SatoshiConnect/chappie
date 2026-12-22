@@ -1,0 +1,11 @@
+# Bazel module for the CHAPPIE Rattle policy crate.
+# Put a pinned Rattle checkout at rattle-first/rattle-upstream
+# (https://github.com/anthropics/rattle, commit in toolchain/upstream.json).
+# The Rattle Bazel module root is the upstream `rattle/` folder.
+# Do not commit the upstream checkout.
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle-upstream/rattle",
+)
