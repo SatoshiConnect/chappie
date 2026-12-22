@@ -25,6 +25,14 @@ Use LibreChat as the starting chat application for conversations, accounts, and 
 
 Use Nanobot as an agent runtime for interpreting requests, managing agent sessions, and invoking configured tools. Nanobot is the action-taking component. Its configured model and enabled tools determine what it can do.
 
+### Jiwa
+
+Use [Jiwa](https://github.com/AryaBandhu/jiwa) as the reference for an optional desktop companion client. Jiwa demonstrates voice-driven Windows/macOS interaction, screen-aware desktop tasks, provider connections, and local permission controls. It is a desktop Electron application, not a server-side agent API, so Chappie must not assume it can be embedded as a drop-in Nanobot tool.
+
+The first integration decision is whether Chappie will connect to Jiwa as a separate local desktop client or implement a small, authenticated local desktop bridge using the same interaction patterns. Desktop control must run on the user's machine, require OS permissions, support immediate stop/takeover, and request approval for consequential actions. Screen or audio data must not leave the device unless the user has chosen a provider and the task needs it.
+
+Jiwa's upstream repository declares the MIT license. Review the current license and preserve its notices before copying or adapting code. Prefer the upstream Jiwa repository over repositories named Skydive GPT that identify themselves as Jiwa v0.6.0 copies.
+
 ### Chappie services
 
 Chappie adds product behavior that must not be assumed to come from either dependency:
@@ -34,20 +42,20 @@ Chappie adds product behavior that must not be assumed to come from either depen
 - Task and tool policy that shows available actions, restricts access, and requests confirmation for consequential actions.
 - Usage visibility using provider-reported token and cost data where available. Label estimates clearly.
 - An integration adapter between chat, routing/memory services, and Nanobot. Nanobot's gateway health/runtime API is not an OpenAI chat endpoint.
+- A local desktop connector for optional Jiwa-style voice, screen understanding, and desktop actions. It must be isolated from hosted chat services and only communicate through an authenticated local bridge.
 
 ## High-level architecture
 
 ```text
-User
-  |
-  v
-LibreChat UI ---- conversation, account, model choice ----> Chappie API
-                                                         |- model routing -> hosted or local model APIs
-                                                         |- memory service -> user-controlled memory store
-                                                         `- task execution -> Nanobot -> enabled tools
+                 +--> LibreChat UI ----+
+User ------------+                     +--> Chappie API
+                 +--> Jiwa desktop ----+        |- model routing -> hosted or local model APIs
+                     (optional)                  |- memory service -> user-controlled memory store
+                                                 |- agent tasks -> Nanobot -> enabled tools
+                                                 `- desktop tasks -> authenticated local Jiwa bridge
 ```
 
-The initial connector can expose an OpenAI-compatible API to LibreChat if that matches the selected release. It must call a real model provider or compatible inference endpoint for text generation. Nanobot is called for agent execution and tool use. Model generation and tool execution are related but distinct paths.
+The initial connector can expose an OpenAI-compatible API to LibreChat if that matches the selected release. It must call a real model provider or compatible inference endpoint for text generation. Nanobot is called for agent execution and tool use. Jiwa or a local desktop bridge handles local screen/voice interaction and desktop input. Model generation, remote agent tools, and local desktop control are distinct paths with separate permissions.
 
 ## Learning and memory
 
@@ -92,6 +100,15 @@ Learning means Chappie can use durable, user-controlled memory and adapt to pref
 - Job status, cancellation, and audit history.
 - Add integrations after access and failure behavior are defined.
 
+### Phase 5: optional voice and desktop companion
+
+- Validate Jiwa integration options and current upstream APIs before choosing a dependency or adapting code.
+- Connect an optional Windows/macOS desktop client to Chappie's provider and conversation services without moving desktop-control permissions to the server.
+- Add push-to-talk or wake-word voice, screen-aware help, and local desktop tasks only after a local authenticated bridge exists.
+- Add OS permission onboarding, action preview/confirmation, visible task progress, user takeover, and a reliable stop control.
+- Keep voice and screen capture local by default. Disclose and obtain user intent before sending captured content to a hosted model.
+- Preserve upstream license notices if any Jiwa code is adapted.
+
 ## Acceptance criteria
 
 - A new user can chat without downloading local model weights.
@@ -100,6 +117,7 @@ Learning means Chappie can use durable, user-controlled memory and adapt to pref
 - Chappie can use Nanobot for a task requiring an enabled tool and return a clear result.
 - Durable memory can be inspected, corrected, and deleted by the user.
 - Provider, cost limitations, and tool permissions are clear enough for users to understand what will happen.
+- Optional desktop control runs locally, is permission-gated, can be stopped immediately, and does not silently transmit screen or audio data.
 
 ## Decisions for prototyping
 

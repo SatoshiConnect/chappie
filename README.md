@@ -6,7 +6,7 @@ Chappie aims to be a ChatGPT-like AI companion that can converse, maintain user-
 
 Users should be able to start with hosted models without downloading large model files. They can choose available free-tier, lower-cost, or older models when suitable, and optionally connect local models when their hardware supports them. Model choice and any automatic routing should remain visible and under user control.
 
-LibreChat provides the proposed chat interface and provider access. Nanobot provides an agent runtime for tool-using tasks. Chappie adds companion memory, budget-aware model selection, routing policy, and safer tool permissions. The complete vision and staged roadmap are in [docs/product-vision.md](docs/product-vision.md).
+LibreChat provides the proposed chat interface and provider access. Nanobot provides an agent runtime for tool-using tasks. Chappie adds companion memory, budget-aware model selection, routing policy, and safer tool permissions. [Jiwa](https://github.com/AryaBandhu/jiwa) is now a reference for an optional voice and local desktop companion. The complete vision and staged roadmap are in [docs/product-vision.md](docs/product-vision.md).
 
 ## Rattle experiment
 
