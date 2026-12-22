@@ -14,7 +14,7 @@ fn main() {
     }
     let binary = std::env::var("CHAPPIE_FREEFALL_BIN").unwrap_or_else(|_| "freefall".into());
     // Never invoke a shell. Freefall's CLI defaults to dry-run unless --live is passed.
-    let result = Command::new(binary).arg("run").arg(task)
+    let result = Command::new(binary).arg("run").arg("--dry-run").arg("--text").arg(task)
         .stdin(Stdio::null()).status();
     match result {
         Ok(status) => std::process::exit(status.code().unwrap_or(1)),
