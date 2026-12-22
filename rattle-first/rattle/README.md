@@ -18,19 +18,30 @@ Requirements (from `toolchain/UPSTREAM.md`): x86-64 Linux with AVX2, 16 GiB
 memory to use an existing compiler, 32 GiB and 4 to 6 hours to bootstrap one,
 Bazelisk as `bazel`, and the pinned source checkout.
 
-```sh
-git clone https://github.com/anthropics/rattle rattle-first/rattle-upstream
-git -C rattle-first/rattle-upstream checkout 3237c1496bb7566637d2bacf51c67d8c984d4e56
-cd rattle-first/rattle-upstream/rattle
-./bootstrap.sh                 # long build; creates build/rattle
+Use the repeatable gate script, which records all commands and results:
 
-cd ../../rattle
-bazel build //:chappie_policy  # proves memory safety and checks #[test] functions
-bazel-bin/chappie_policy       # or the output path reported by Bazel
+```sh
+cd rattle-first
+bash toolchain/run-rattle-gate.sh
 ```
 
-Record the exact commands, compiler version, exit codes, and output. Do not
-report a build or proof until it actually runs.
+It saves logs and `summary.md` under `rattle/results/<UTC run id>/` and writes
+the newest path to `rattle/results/LATEST`. To compile by hand in a folder next
+to a pinned checkout:
+
+```sh
+git clone https://github.com/anthropics/rattle ~/.cache/chappie-rattle/rattle-upstream
+git -C ~/.cache/chappie-rattle/rattle-upstream checkout 3237c1496bb7566637d2bacf51c67d8c984d4e56
+cd ~/.cache/chappie-rattle/rattle-upstream/rattle
+./bootstrap.sh                 # long build; creates build/rattle
+
+# Copy this crate to a workspace with MODULE.bazel pointing at the checkout,
+# then: bazel build //:chappie_policy
+```
+
+The build checks `#[test]` functions per upstream docs. Record the exact
+commands, compiler version, exit codes, and output. Do not report a build or
+proof until it actually runs.
 
 ## Next steps
 

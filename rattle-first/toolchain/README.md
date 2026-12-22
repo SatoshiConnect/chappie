@@ -23,3 +23,17 @@ Do not attempt native official compilation on macOS ARM64. Building from source 
 9. Only after that implement IPC adapter and differential tests against the Python reference.
 
 **Important:** `run-smoke.sh` checks prerequisites only; it does not compile Rattle source. The experimental `.rt` file has not been compiled or proved. CI tests are Python-only until an appropriately resourced x86-64 runner is provisioned.
+
+## Repeatable gate script
+
+On a suitable x86-64 Linux host, run:
+
+```sh
+cd rattle-first
+bash toolchain/run-rattle-gate.sh --check-only   # host checks only
+bash toolchain/run-rattle-gate.sh                # full gate
+```
+
+The script checks platform, AVX2, memory (32 GiB), disk (10 GB), Bash and tools. It reads the pin from `upstream.json`, clones or reuses the checkout, verifies the pinned commit is clean, runs `rustup target add` and `./bootstrap.sh`, then runs `bazel build //:chappie_policy` on `rattle/src/main.rt` in a temporary workspace. Full stdout, stderr, exit codes, versions, a `main.rt` snapshot and `summary.md` are saved to `rattle/results/<UTC run id>/`, with the newest run path in `rattle/results/LATEST`.
+
+Environment options: `RATTLE_BIN` (use an existing verified compiler; pinned source is still checked out for Bazel rules), `RATTLE_UPSTREAM_DIR`, `RATTLE_RESULTS_DIR`, `GATE_KEEP_WORKSPACE=1`. The script does not commit or push. Review the results folder, then commit it.
