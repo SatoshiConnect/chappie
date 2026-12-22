@@ -44,6 +44,8 @@ The Apple MacBook Pro M3 (16 GB, macOS ARM64) cannot run or build the official R
 ## Gate status
 
 - [x] Official repository, commit, license, platform, and tools verified.
+- [x] Draft policy crate and transition tests written in `rattle/`.
 - [ ] Compiler built from the pinned commit on an x86-64 Linux host with 32 GiB memory.
 - [ ] `rattle/src/main.rt` compiled and proved.
+- [ ] AnTT contracts and proofs added.
 - [ ] Differential tests against the Python reference.

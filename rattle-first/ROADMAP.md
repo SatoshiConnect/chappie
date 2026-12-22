@@ -18,7 +18,7 @@
 
 ## Not implemented / not verified
 - Rattle compiler build, Rattle source compilation, or formal verification.
-- Rattle language implementation of the policy (draft `rattle/src/main.rt` only).
+- Rattle language implementation of the policy (draft `rattle/src/main.rt` only; crate manifest and test functions added, not compiled).
 - Cross-process concurrency and multi-host transaction semantics.
 - Runtime permission enforcement, tool execution, Ollama, cloud models, robot control.
 - Security audit and production readiness.

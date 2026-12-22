@@ -1,0 +1,10 @@
+# CHAPPIE Rattle policy kernel crate.
+# Build inside a Bazel module next to a pinned Rattle checkout.
+# See rattle/README.md and toolchain/UPSTREAM.md.
+
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "chappie_policy",
+    deps = ["@rattle//library/std"],
+)
