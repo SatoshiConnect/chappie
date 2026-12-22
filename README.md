@@ -10,9 +10,9 @@ LibreChat provides the proposed chat interface and provider access. Nanobot prov
 
 ## Rattle experiment
 
-You asked to prototype Chappie in Rattle. The first isolated Rattle component is [prototype/rattle/model_policy.rs](prototype/rattle/model_policy.rs), a pure model-selection policy for price, minimum capability, availability, and local-only preferences. Its scope and limitations are in [prototype/rattle/README.md](prototype/rattle/README.md).
+You asked to prototype Chappie in Rattle. The current isolated policy core is in [prototype/rattle](prototype/rattle/README.md). It contains model-selection rules and companion memory/tool permission rules, with thirteen source-level unit tests.
 
-This is not a complete Chappie implementation in Rattle. Rattle is an upstream research preview with an incomplete standard library. This environment has 17 GiB memory and about 1.6 GiB free disk, below Rattle's documented toolchain requirements. The Rattle compiler is not installed, so the source has not been compiled or run. The current LibreChat/Nanobot adapter remains a separate Python integration experiment.
+This is not a complete Chappie implementation in Rattle. Rattle is an upstream research preview with an incomplete standard library. This environment has 17 GiB memory and less free disk than the upstream toolchain requirements. The compiler is not installed, so the sources have not been compiled or run. The LibreChat/Nanobot adapter remains a separate Python integration experiment.
 
 ## Run the starter locally
 
