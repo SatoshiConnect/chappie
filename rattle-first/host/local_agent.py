@@ -4,6 +4,11 @@ Usage: python3 host/local_agent.py --db ~/.chappie/local.sqlite
 Reads JSON objects from stdin, one per line. Only interactive approval on macOS
 can execute a tool. Never accept an approval bit from input JSON.
 
+Every request goes through DurableBroker: the proposal gets a single-use nonce
+and an expiry time, the user decision is recorded in the ledger, and execution
+happens only when the broker records approval before expiry. The same SQLite
+file stores the task journal and the broker ledger.
+
 After a reported launch the task enters VERIFYING. A read-only probe checks
 whether the app is running before and after the launch. The task becomes
 COMPLETED only when an independent probe proves the transition from not
@@ -18,10 +23,14 @@ import sys
 import uuid
 from pathlib import Path
 
+from durable_broker import DurableBroker
 from journal import TaskJournal
 from launch_verifier import is_running
-from local_control import classify
-from mac_approval import approval_prompt
+from local_control import classify, execute as execute_action
+from mac_approval import request_consent
+from session_recovery import invalidate_pending
+
+ALLOWED_FIELDS = frozenset({"action", "app", "url", "task_id"})
 
 
 def _safe_probe(probe, request):
@@ -31,10 +40,46 @@ def _safe_probe(probe, request):
         return None
 
 
-def process(journal, request, *, approval=approval_prompt, probe=None):
+def _audit_code(reason):
+    if isinstance(reason, str) and reason and len(reason) <= 64:
+        return reason
+    return "UNKNOWN_REASON"
+
+
+def _proposal_for(request):
+    """Return the exact proposal payload for an allowlisted action, or None."""
+    action = request["action"]
+    if action == "open_app":
+        if set(request) != {"task_id", "action", "app"}:
+            return None
+        return {"task_id": request["task_id"], "action": action, "app": request["app"]}
+    if action == "open_url":
+        if set(request) != {"task_id", "action", "url"}:
+            return None
+        return {"task_id": request["task_id"], "action": action, "url": request["url"]}
+    return None
+
+
+TERMINAL_OR_REJECTED = frozenset({
+    "DENIED", "EXPIRED", "CANCELLED", "MISMATCH", "RECORDED",
+    "UNKNOWN_OR_USED_NONCE", "INVALID_NONCE", "INVALID_DECISION",
+})
+
+
+def _fail(journal, broker, task_id, reason):
+    code = _audit_code(reason)
+    # The broker decision already wrote terminal/rejection statuses to history.
+    if code not in TERMINAL_OR_REJECTED:
+        broker.record_result(task_id, code)
+    journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=1)
+    return {"ok": False, "task_id": task_id, "state": "FAILED", "reason_code": code}
+
+
+def process(journal, request, *, approval=None, probe=None, broker=None,
+            consent=None, executor=None, clock=None, ttl_seconds=60):
     if not isinstance(request, dict):
         return {"ok": False, "reason_code": "INVALID_REQUEST"}
-    if set(request) - {"action", "app", "url", "task_id"}:
+    if set(request) - ALLOWED_FIELDS:
         return {"ok": False, "reason_code": "UNKNOWN_FIELDS"}
     task_id = request.get("task_id")
     if not isinstance(task_id, str) or not task_id or len(task_id) > 128:
@@ -42,41 +87,101 @@ def process(journal, request, *, approval=approval_prompt, probe=None):
     decision = classify(request)
     if decision != "APPROVAL_REQUIRED":
         return {"ok": False, "reason_code": decision}
+    proposal = _proposal_for(request)
+    if proposal is None:
+        return {"ok": False, "reason_code": "INVALID_FIELDS"}
     if journal.state(task_id) is not None:
         return {"ok": False, "reason_code": "TASK_ALREADY_EXISTS"}
+    owns_broker = broker is None
+    if owns_broker:
+        broker = DurableBroker(journal.path, clock=clock, ttl_seconds=ttl_seconds)
+    try:
+        return _process_with_broker(
+            journal, request, proposal, task_id, broker,
+            approval=approval, probe=probe, consent=consent, executor=executor)
+    finally:
+        if owns_broker:
+            broker.close()
+
+
+def _process_with_broker(journal, request, proposal, task_id, broker, *,
+                         approval, probe, consent, executor):
+    submitted = broker.submit({"protocol_version": 1, "proposal": proposal})
+    if submitted.get("accepted") is not True:
+        return {"ok": False, "reason_code": submitted.get("reason_code", "BROKER_REJECTED")}
+    nonce = submitted["nonce"]
     journal.create(task_id)
     first = journal.transition(str(uuid.uuid4()), task_id, "RUNNING", expected_version=0)
     if not first["allowed"]:
+        broker.decide(nonce, proposal, "cancel")
         return {"ok": False, "reason_code": first["reason_code"]}
     if probe is None:
         probe = is_running
     was_running = _safe_probe(probe, request)
-    try:
-        outcome = approval(request)
-        if not isinstance(outcome, dict):
-            raise ValueError("invalid approval response")
-        if outcome.get("executed") is True:
-            journal.transition(str(uuid.uuid4()), task_id, "VERIFYING", expected_version=1)
-            return _verify_after_launch(journal, request, task_id, was_running, probe)
-        journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=1)
-        return {"ok": False, "task_id": task_id, "state": "FAILED",
-                "reason_code": outcome.get("reason_code", "EXECUTION_FAILED")}
-    except Exception:
-        journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=1)
-        return {"ok": False, "task_id": task_id, "state": "FAILED",
-                "reason_code": "APPROVAL_OR_EXECUTION_ERROR"}
+
+    if approval is not None:
+        # Legacy test seam: the callable simulates consent plus execution.
+        try:
+            outcome = approval(request)
+            if not isinstance(outcome, dict):
+                raise ValueError("invalid approval response")
+        except Exception:
+            broker.decide(nonce, proposal, "cancel")
+            return _fail(journal, broker, task_id, "APPROVAL_OR_EXECUTION_ERROR")
+        if outcome.get("executed") is not True:
+            reason = outcome.get("reason_code", "EXECUTION_FAILED")
+            broker.decide(nonce, proposal, "deny")
+            return _fail(journal, broker, task_id, reason)
+        recorded = broker.decide(nonce, proposal, "record")
+        if recorded.get("recorded") is not True:
+            return _fail(journal, broker, task_id, recorded.get("reason_code", "APPROVAL_REJECTED"))
+        broker.record_result(task_id, "EXECUTED")
+    else:
+        consent_fn = consent or request_consent
+        executor_fn = executor or execute_action
+        try:
+            consent_outcome = consent_fn(request)
+            if not isinstance(consent_outcome, dict):
+                raise ValueError("invalid consent response")
+        except Exception:
+            broker.decide(nonce, proposal, "cancel")
+            return _fail(journal, broker, task_id, "APPROVAL_OR_EXECUTION_ERROR")
+        if consent_outcome.get("approved") is not True:
+            reason = consent_outcome.get("reason_code", "USER_DENIED")
+            broker.decide(nonce, proposal, "deny")
+            return _fail(journal, broker, task_id, reason)
+        # Record approval in the ledger before any side effect. Expired,
+        # replayed or mismatched nonces are rejected here.
+        recorded = broker.decide(nonce, proposal, "record")
+        if recorded.get("recorded") is not True:
+            return _fail(journal, broker, task_id, recorded.get("reason_code", "APPROVAL_REJECTED"))
+        try:
+            outcome = executor_fn(request, approved=True)
+            if not isinstance(outcome, dict):
+                raise ValueError("invalid execution response")
+        except Exception:
+            outcome = {"executed": False, "reason_code": "EXECUTION_FAILED"}
+        if outcome.get("executed") is not True:
+            return _fail(journal, broker, task_id, outcome.get("reason_code", "EXECUTION_FAILED"))
+        broker.record_result(task_id, "EXECUTED")
+
+    journal.transition(str(uuid.uuid4()), task_id, "VERIFYING", expected_version=1)
+    return _verify_after_launch(journal, broker, request, task_id, was_running, probe)
 
 
-def _verify_after_launch(journal, request, task_id, was_running, probe):
+def _verify_after_launch(journal, broker, request, task_id, was_running, probe):
     if was_running is None:
+        broker.record_result(task_id, "VERIFICATION_UNAVAILABLE")
         return {"ok": True, "task_id": task_id, "state": "VERIFYING",
                 "reason_code": "VERIFICATION_UNAVAILABLE"}
     if was_running is True:
+        broker.record_result(task_id, "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING")
         return {"ok": True, "task_id": task_id, "state": "VERIFYING",
                 "reason_code": "VERIFICATION_INCONCLUSIVE_ALREADY_RUNNING"}
     try:
         now_running = probe(request)
     except Exception:
+        broker.record_result(task_id, "VERIFICATION_ERROR")
         journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=2)
         return {"ok": False, "task_id": task_id, "state": "FAILED",
                 "reason_code": "VERIFICATION_ERROR"}
@@ -84,14 +189,18 @@ def _verify_after_launch(journal, request, task_id, was_running, probe):
         completed = journal.transition(str(uuid.uuid4()), task_id, "COMPLETED",
                                        verified_result=True, expected_version=2)
         if completed.get("allowed"):
+            broker.record_result(task_id, "VERIFIED_APP_RUNNING")
             return {"ok": True, "task_id": task_id, "state": "COMPLETED",
                     "reason_code": "VERIFIED_APP_RUNNING"}
+        broker.record_result(task_id, "VERIFICATION_ERROR")
         return {"ok": False, "task_id": task_id, "state": "VERIFYING",
                 "reason_code": completed.get("reason_code", "VERIFICATION_FAILED")}
     if now_running is False:
+        broker.record_result(task_id, "VERIFICATION_FAILED_APP_NOT_RUNNING")
         journal.transition(str(uuid.uuid4()), task_id, "FAILED", expected_version=2)
         return {"ok": False, "task_id": task_id, "state": "FAILED",
                 "reason_code": "VERIFICATION_FAILED_APP_NOT_RUNNING"}
+    broker.record_result(task_id, "VERIFICATION_UNAVAILABLE")
     return {"ok": True, "task_id": task_id, "state": "VERIFYING",
             "reason_code": "VERIFICATION_UNAVAILABLE"}
 
@@ -107,16 +216,19 @@ def main():
     db.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(db.parent, 0o700)
     journal = TaskJournal(db)
-    # Never resume or authorize tasks left active by a previous process.
-    journal.reconcile_interrupted()
+    broker = DurableBroker(db)
     try:
+        # Never resume or authorize tasks/proposals left active by a previous process.
+        journal.reconcile_interrupted()
+        invalidate_pending(broker)
         for line in sys.stdin:
             try:
-                result = process(journal, json.loads(line))
+                result = process(journal, json.loads(line), broker=broker)
             except (ValueError, TypeError):
                 result = {"ok": False, "reason_code": "INVALID_JSON"}
             print(json.dumps(result), flush=True)
     finally:
+        broker.close()
         journal.close()
     return 0
 

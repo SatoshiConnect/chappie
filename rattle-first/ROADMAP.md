@@ -8,6 +8,7 @@
 - Single-use local approval dialog bound to task ID and request fingerprint.
 - Independent post-launch verification by process probe; COMPLETED only after a verified launch.
 - Durable, transactional proposal ledger with single-use nonces and expiry.
+- Local agent execution path uses the durable ledger: approval decision, expiry and lifecycle history apply to real launches.
 - GitHub Actions test workflow for the Python reference (Linux and macOS).
 
 ## Not implemented / not verified

@@ -11,7 +11,8 @@ from chappie_core import decide
 
 class TaskJournal:
     def __init__(self, path):
-        self.db = sqlite3.connect(str(path))
+        self.path = str(path)
+        self.db = sqlite3.connect(self.path)
         self.db.execute("PRAGMA busy_timeout=5000")
         self.db.execute("""CREATE TABLE IF NOT EXISTS tasks (
             task_id TEXT PRIMARY KEY, state TEXT NOT NULL, version INTEGER NOT NULL

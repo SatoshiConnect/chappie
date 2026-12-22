@@ -4,12 +4,14 @@ No OS actions, model access, or user authentication. Decisions here are
 bookkeeping only; an approval bit is NOT proof of user consent.
 """
 import json
+import re
 import secrets
 import sqlite3
 import time
 from proposal_protocol import prepare_proposal, verify_binding
 
 TERMINAL = {"DENIED", "EXPIRED", "CANCELLED", "RECORDED"}
+RESULT_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 class DurableBroker:
     def __init__(self, path, clock=None, ttl_seconds=60):
         if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 300:
@@ -77,6 +79,25 @@ class DurableBroker:
             self.db.execute("INSERT INTO decisions(task_id,status,recorded_at) VALUES (?,?,?)",
                             (task_id,status,self.clock()))
             return {"recorded":status=="RECORDED","reason_code":status}
+        return self._transaction(write)
+
+    def record_result(self, task_id, status):
+        """Append a post-decision lifecycle event (execution or verification).
+
+        Does not change proposal status and does not authorize anything.
+        """
+        if not isinstance(task_id, str) or not task_id:
+            return {"recorded": False, "reason_code": "INVALID_TASK_ID"}
+        if not isinstance(status, str) or not RESULT_PATTERN.fullmatch(status):
+            return {"recorded": False, "reason_code": "INVALID_STATUS"}
+        def write():
+            if not self.db.execute("SELECT 1 FROM proposals WHERE task_id=?",
+                                   (task_id,)).fetchone():
+                return {"recorded": False, "reason_code": "UNKNOWN_TASK"}
+            self.db.execute(
+                "INSERT INTO decisions(task_id,status,recorded_at) VALUES (?,?,?)",
+                (task_id, status, self.clock()))
+            return {"recorded": True, "reason_code": status}
         return self._transaction(write)
 
     def history(self, task_id):

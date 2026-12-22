@@ -7,6 +7,11 @@ The dialog shows the exact action, target, task ID (when present) and a short
 SHA-256 fingerprint of the request. If the request changes between display
 and approval, or the action is not allowlisted, the request is rejected and
 nothing executes. The dialog denies on timeout (30 seconds).
+
+`request_consent` only obtains the user decision. `approval_prompt` keeps the
+old one-step behaviour (consent then execute) for callers that still use it.
+The broker-backed agent calls `request_consent`, records the decision in the
+broker ledger, and executes only if the broker records approval.
 """
 import hashlib
 import json
@@ -62,18 +67,19 @@ def approval_message(request, fingerprint):
     return "\n".join(lines)
 
 
-def approval_prompt(request, *, dialog_runner=None, system=None):
+def request_consent(request, *, dialog_runner=None, system=None):
+    """Ask the logged-in user. Never executes an action."""
     if not isinstance(request, dict):
-        return {"executed": False, "reason_code": "INVALID_REQUEST"}
+        return {"approved": False, "reason_code": "INVALID_REQUEST"}
     classification = classify(request)
     if classification != "APPROVAL_REQUIRED":
-        return {"executed": False, "reason_code": classification}
+        return {"approved": False, "reason_code": classification}
     if (system or platform.system()) != "Darwin":
-        return {"executed": False, "reason_code": "MACOS_REQUIRED"}
+        return {"approved": False, "reason_code": "MACOS_REQUIRED"}
     try:
         fingerprint = request_fingerprint(request)
     except (TypeError, ValueError):
-        return {"executed": False, "reason_code": "INVALID_REQUEST"}
+        return {"approved": False, "reason_code": "INVALID_REQUEST"}
     message = approval_message(request, fingerprint)
     if dialog_runner is None:
         dialog_runner = subprocess.run
@@ -81,9 +87,9 @@ def approval_prompt(request, *, dialog_runner=None, system=None):
         response = dialog_runner(["osascript", "-", message], input=SCRIPT,
                                  text=True, capture_output=True, check=False, timeout=40)
     except (OSError, subprocess.TimeoutExpired):
-        return {"executed": False, "reason_code": "APPROVAL_UNAVAILABLE"}
+        return {"approved": False, "reason_code": "APPROVAL_UNAVAILABLE"}
     if response.returncode != 0 or response.stdout.strip() != "APPROVED":
-        return {"executed": False, "reason_code": "USER_DENIED"}
+        return {"approved": False, "reason_code": "USER_DENIED"}
     # Bind the approval to the request the user actually saw.
     try:
         after = request_fingerprint(request)
@@ -92,7 +98,14 @@ def approval_prompt(request, *, dialog_runner=None, system=None):
         after = None
         still_allowed = False
     if not still_allowed or after != fingerprint:
-        return {"executed": False, "reason_code": "REQUEST_CHANGED"}
+        return {"approved": False, "reason_code": "REQUEST_CHANGED"}
+    return {"approved": True, "reason_code": "USER_APPROVED"}
+
+
+def approval_prompt(request, *, dialog_runner=None, system=None):
+    consent = request_consent(request, dialog_runner=dialog_runner, system=system)
+    if consent.get("approved") is not True:
+        return {"executed": False, "reason_code": consent["reason_code"]}
     return execute(request, approved=True, system=system)
 
 

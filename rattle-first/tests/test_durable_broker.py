@@ -44,5 +44,14 @@ class DurableBrokerTests(unittest.TestCase):
         self.assertEqual(self.b.decide(n,self.p,"execute")["reason_code"],"INVALID_DECISION")
         self.assertEqual(self.b.pending(),["task-1"])
 
+    def test_record_result_appends_history_without_authorizing(self):
+        n=self.b.submit(self.e)["nonce"]
+        self.assertTrue(self.b.record_result("task-1", "EXECUTED")["recorded"])
+        self.assertEqual(self.b.history("task-1"), ["SUBMITTED", "EXECUTED"])
+        self.assertEqual(self.b.pending(), ["task-1"])
+        self.assertEqual(self.b.decide(n, self.p, "record")["reason_code"], "RECORDED")
+        self.assertEqual(self.b.record_result("task-1", "bad-status")["reason_code"], "INVALID_STATUS")
+        self.assertEqual(self.b.record_result("missing", "EXECUTED")["reason_code"], "UNKNOWN_TASK")
+
 if __name__=="__main__":
     unittest.main()

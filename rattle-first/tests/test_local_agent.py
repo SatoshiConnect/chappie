@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
+from durable_broker import DurableBroker
 from journal import TaskJournal
 from local_agent import process
 
@@ -97,6 +98,103 @@ class LocalAgentTests(unittest.TestCase):
         self.assertEqual(result["state"], "FAILED")
         self.assertEqual(result["reason_code"], "VERIFICATION_ERROR")
         self.assertEqual(self.journal.state("x")["state"], "FAILED")
+
+    def test_broker_records_approved_launch_and_verification(self):
+        executed = []
+        def executor(request, *, approved=False):
+            executed.append((request, approved))
+            return {"executed": True, "reason_code": "EXECUTED"}
+        probes = iter([False, True])
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            consent=lambda _: {"approved": True, "reason_code": "USER_APPROVED"},
+            executor=executor, probe=lambda _: next(probes))
+        self.assertEqual(result["state"], "COMPLETED")
+        self.assertEqual(len(executed), 1)
+        self.assertIs(executed[0][1], True)
+        broker = DurableBroker(Path(self.temp.name) / "tasks.sqlite")
+        try:
+            self.assertEqual(broker.history("x"),
+                             ["SUBMITTED", "RECORDED", "EXECUTED", "VERIFIED_APP_RUNNING"])
+            self.assertEqual(broker.pending(), [])
+        finally:
+            broker.close()
+
+    def test_real_flow_denied_never_executes(self):
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            consent=lambda _: {"approved": False, "reason_code": "USER_DENIED"},
+            executor=lambda *a, **k: self.fail("executor invoked"))
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["reason_code"], "USER_DENIED")
+        self.assertEqual(self.journal.state("x")["state"], "FAILED")
+        broker = DurableBroker(Path(self.temp.name) / "tasks.sqlite")
+        try:
+            self.assertEqual(broker.history("x"), ["SUBMITTED", "DENIED", "USER_DENIED"])
+        finally:
+            broker.close()
+
+    def test_real_flow_expired_never_executes(self):
+        now = [1000.0]
+        broker = DurableBroker(Path(self.temp.name) / "tasks.sqlite",
+                               clock=lambda: now[0], ttl_seconds=5)
+        try:
+            def consent(_):
+                now[0] += 10
+                return {"approved": True, "reason_code": "USER_APPROVED"}
+            result = process(
+                self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+                consent=consent, executor=lambda *a, **k: self.fail("executor invoked"),
+                broker=broker)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["state"], "FAILED")
+            self.assertEqual(result["reason_code"], "EXPIRED")
+            self.assertEqual(self.journal.state("x")["state"], "FAILED")
+            self.assertEqual(broker.history("x"), ["SUBMITTED", "EXPIRED"])
+        finally:
+            broker.close()
+
+    def test_legacy_seam_expired_does_not_complete(self):
+        now = [1000.0]
+        broker = DurableBroker(Path(self.temp.name) / "tasks.sqlite",
+                               clock=lambda: now[0], ttl_seconds=5)
+        try:
+            def approval(_):
+                now[0] += 10
+                return {"executed": True, "reason_code": "EXECUTED"}
+            result = process(
+                self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+                approval=approval, broker=broker,
+                probe=lambda _: self.fail("probe should not verify an expired request"))
+            self.assertEqual(result["state"], "FAILED")
+            self.assertEqual(result["reason_code"], "EXPIRED")
+            self.assertEqual(self.journal.state("x")["state"], "FAILED")
+            self.assertEqual(broker.history("x"), ["SUBMITTED", "EXPIRED"])
+        finally:
+            broker.close()
+
+    def test_real_flow_execution_failure_logged(self):
+        result = process(
+            self.journal, {"task_id":"x","action":"open_app","app":"Safari"},
+            consent=lambda _: {"approved": True, "reason_code": "USER_APPROVED"},
+            executor=lambda request, approved=True: {"executed": False, "reason_code": "EXECUTION_FAILED"},
+            probe=lambda _: False)
+        self.assertEqual(result["state"], "FAILED")
+        self.assertEqual(result["reason_code"], "EXECUTION_FAILED")
+        broker = DurableBroker(Path(self.temp.name) / "tasks.sqlite")
+        try:
+            self.assertEqual(broker.history("x"),
+                             ["SUBMITTED", "RECORDED", "EXECUTION_FAILED"])
+        finally:
+            broker.close()
+
+    def test_mixed_action_fields_rejected(self):
+        result = process(
+            self.journal,
+            {"task_id":"x","action":"open_app","app":"Safari","url":"https://example.org"},
+            approval=lambda _: self.fail("prompt invoked"))
+        self.assertEqual(result["reason_code"], "INVALID_FIELDS")
 
     def test_denied_request_never_probes_after_launch(self):
         calls = []

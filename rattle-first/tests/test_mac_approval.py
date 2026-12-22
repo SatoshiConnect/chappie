@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
-from mac_approval import SCRIPT, approval_prompt, request_fingerprint
+from mac_approval import SCRIPT, approval_prompt, request_consent, request_fingerprint
 
 class Response:
     returncode = 0
@@ -49,6 +49,17 @@ class ApprovalTests(unittest.TestCase):
         with patch("mac_approval.execute") as execute_mock:
             result = approval_prompt(request, system="Darwin", dialog_runner=dialog_runner)
         self.assertEqual(result["reason_code"], "REQUEST_CHANGED")
+        execute_mock.assert_not_called()
+
+    def test_request_consent_never_executes(self):
+        request = {"task_id":"task-1","action":"open_app","app":"Safari"}
+        class Approved:
+            returncode = 0
+            stdout = "APPROVED\n"
+        with patch("mac_approval.execute") as execute_mock:
+            result = request_consent(request, system="Darwin",
+                                     dialog_runner=lambda *a, **k: Approved())
+        self.assertTrue(result["approved"])
         execute_mock.assert_not_called()
 
     def test_approved_request_executes_once(self):
