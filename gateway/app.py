@@ -129,6 +129,9 @@ async def chat(
     authorize(authorization)
     if bot is None:
         raise HTTPException(status_code=503, detail="Nanobot SDK is not ready")
+    setup = model_setup_status()
+    if not setup["configured"]:
+        raise HTTPException(status_code=503, detail="Model setup required: " + "; ".join(setup["issues"]))
     if payload.get("stream"):
         raise HTTPException(status_code=501, detail="Streaming is not supported yet")
 
