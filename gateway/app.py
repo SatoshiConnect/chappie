@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import time
 import uuid
@@ -33,6 +34,22 @@ app = FastAPI(title="Chappie Nanobot Adapter", lifespan=lifespan)
 WEB = Path(__file__).parent / "web"
 
 
+def model_setup_status() -> dict[str, Any]:
+    model_id = ""
+    try:
+        config = json.loads(Path(CONFIG).read_text(encoding="utf-8"))
+        model_id = str(config.get("modelPresets", {}).get("primary", {}).get("model", ""))
+    except (OSError, json.JSONDecodeError, AttributeError):
+        pass
+    key = os.getenv("MODEL_API_KEY", "").strip()
+    issues = []
+    if not key or key.lower().startswith("replace_with_"):
+        issues.append("ใส่ MODEL_API_KEY จริงในไฟล์ .env")
+    if not model_id or model_id.startswith("REPLACE_"):
+        issues.append("ใส่ model ID ใน nanobot-data/config.json")
+    return {"configured": not issues, "model": model_id, "issues": issues}
+
+
 @app.get("/", include_in_schema=False)
 async def home():
     from fastapi.responses import FileResponse
@@ -40,11 +57,19 @@ async def home():
     return FileResponse(WEB / "index.html")
 
 
+@app.get("/ui/status")
+async def ui_status() -> dict[str, Any]:
+    return model_setup_status()
+
+
 @app.post("/ui/chat")
 async def ui_chat(payload: dict[str, Any]) -> dict[str, str]:
     """Browser-facing local chat endpoint. Authentication stays server side."""
     if bot is None:
         raise HTTPException(status_code=503, detail="Nanobot SDK is not ready")
+    setup = model_setup_status()
+    if not setup["configured"]:
+        raise HTTPException(status_code=503, detail="ตั้งค่าโมเดลก่อนใช้งาน: " + "; ".join(setup["issues"]))
     text = payload.get("message")
     history = payload.get("history", [])
     if not isinstance(text, str) or not text.strip():

@@ -32,7 +32,7 @@ The config example is only a starting point. To use another hosted provider or a
 
 ## What works in this starter
 
-The default Chappie UI calls the Nanobot Python SDK through a local browser endpoint. The adapter also presents a non-streaming OpenAI-compatible chat endpoint for the optional LibreChat interface. It passes conversation turns to Nanobot on each request, so replies can use the conversation context without relying on a guessed conversation ID. Nanobot can invoke tools that are enabled in its configuration.
+The default Chappie UI stores up to 40 conversations in the current browser and calls the Nanobot Python SDK through a local browser endpoint. Its status banner reports missing provider configuration before a user sends a message. The adapter also presents a non-streaming OpenAI-compatible chat endpoint for the optional LibreChat interface. It passes conversation turns to Nanobot on each request, so replies can use the conversation context without relying on a guessed conversation ID. Nanobot can invoke tools that are enabled in its configuration.
 
 The adapter serializes requests through one Nanobot SDK instance. It accepts text message content. Streaming and image/audio inputs are not supported yet. Nanobot's gateway is not used as a chat-completions endpoint.
 

@@ -16,27 +16,49 @@
     .welcome { margin:auto; text-align:center; max-width:520px; padding:30px } .welcome h1 { font-size:32px; margin:0 0 8px } .welcome p { color:var(--muted); margin:0 }
     .msg { max-width:84%; padding:13px 17px; border-radius:16px; white-space:pre-wrap; overflow-wrap:anywhere }
     .user { align-self:flex-end; background:#252a34 } .assistant { align-self:flex-start; background:var(--panel); border:1px solid var(--line) }
+    .history { margin-top:22px; display:flex; flex-direction:column; gap:5px; max-height:calc(100vh - 180px); overflow:auto }
+    .history-label { color:#747b89; font-size:12px; padding:0 10px 5px }
+    .history-row { display:flex; gap:4px; align-items:center }
+    .history-open { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; color:var(--muted); background:transparent; border:0; border-radius:8px; padding:9px 10px; cursor:pointer }
+    .history-open:hover,.history-open.active { color:var(--text); background:#20242c }
+    .history-delete { border:0; color:#858c99; background:transparent; cursor:pointer; padding:8px; border-radius:7px }
+    .history-delete:hover { color:#ff8b8b; background:#29232a }
+    .setup { display:none; margin:22px auto 0; width:min(850px,100%); padding:13px 16px; border:1px solid #71572a; background:#2b2416; color:#f5d99d; border-radius:12px; white-space:pre-wrap }
+    .setup.show { display:block }
     form { width:min(850px,100%); margin:0 auto; padding:12px 24px 25px } .box { display:flex; align-items:end; gap:10px; padding:10px; background:var(--panel); border:1px solid #363c48; border-radius:16px; box-shadow:0 10px 40px #0003 }
     textarea { flex:1; resize:none; min-height:44px; max-height:180px; border:0; outline:0; color:var(--text); background:transparent; font:inherit; padding:10px 8px }
     button.send { border:0; border-radius:11px; min-width:44px; height:44px; color:#14180d; background:var(--accent); font-size:19px; cursor:pointer } button:disabled { opacity:.55; cursor:wait }
     .hint { text-align:center; color:#747b89; font-size:12px; margin-top:10px } .error { color:#ff8b8b }
-    @media(max-width:700px) { .app {grid-template-columns:1fr} aside { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-right:0; border-bottom:1px solid var(--line) } .brand {padding:0} .new {width:auto} .side-note {display:none} header {padding:13px 18px} #thread {padding:20px 16px} form {padding:10px 14px 18px} }
+    @media(max-width:700px) { .app {grid-template-columns:1fr} aside { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; padding:12px 16px; border-right:0; border-bottom:1px solid var(--line) } .brand {padding:0} .new {width:auto} .side-note {display:none} .history {grid-column:1/-1; flex-direction:row; max-height:none; overflow-x:auto; margin-top:0} .history-row {flex:0 0 190px} header {padding:13px 18px} #thread {padding:20px 16px} .setup {width:auto; margin:12px 16px 0} form {padding:10px 14px 18px} }
   </style>
 </head>
 <body>
   <div class="app">
-    <aside><div class="brand"><span>✦</span> Chappie</div><button class="new" id="new">＋ เริ่มแชตใหม่</button><div class="side-note">คู่คิดที่เลือกใช้ Nanobot<br>กับโมเดลที่คุณตั้งค่าไว้</div></aside>
-    <main><header>แชตใหม่ <span id="status">· พร้อมใช้งาน</span></header><section id="thread"><div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div></section>
+    <aside><div class="brand"><span>✦</span> Chappie</div><button class="new" id="new">＋ เริ่มแชตใหม่</button><div class="side-note">คู่คิดที่เลือกใช้ Nanobot<br>กับโมเดลที่คุณตั้งค่าไว้<br><br>ประวัติเก็บในเบราว์เซอร์นี้</div><div id="history-list" class="history"></div></aside>
+    <main><header><span id="chat-title">แชตใหม่</span> <span id="status">· กำลังตรวจการตั้งค่า</span></header><div id="setup" class="setup"></div><section id="thread"><div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div></section>
       <form id="form"><div class="box"><textarea id="input" rows="1" placeholder="ส่งข้อความถึง Chappie…" aria-label="ข้อความ"></textarea><button class="send" id="send" aria-label="ส่งข้อความ">↑</button></div><div class="hint">Chappie ใช้ Nanobot เชื่อมกับโมเดลที่ตั้งค่าไว้</div></form>
     </main>
   </div>
   <script>
-    const form=document.querySelector('#form'), input=document.querySelector('#input'), thread=document.querySelector('#thread'), send=document.querySelector('#send'), statusEl=document.querySelector('#status');
-    let history=[];
+    const form=document.querySelector('#form'), input=document.querySelector('#input'), thread=document.querySelector('#thread'), send=document.querySelector('#send'), statusEl=document.querySelector('#status'), titleEl=document.querySelector('#chat-title'), setupEl=document.querySelector('#setup'), historyList=document.querySelector('#history-list');
+    const STORAGE_KEY='chappie.conversations.v1';
+    let chats=[];
+    try { chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); if(!Array.isArray(chats))chats=[]; } catch { chats=[]; }
+    let activeId=null;
+    function save(){ try { chats=chats.slice(0,40); for(const c of chats)c.messages=(c.messages||[]).slice(-60); localStorage.setItem(STORAGE_KEY,JSON.stringify(chats)); } catch { statusEl.textContent='· พื้นที่เก็บประวัติเต็ม'; } }
     function bubble(role, content, cls=role){ const el=document.createElement('div'); el.className='msg '+cls; el.textContent=content; thread.append(el); thread.scrollTop=thread.scrollHeight; return el; }
-    document.querySelector('#new').onclick=()=>{history=[];thread.innerHTML='<div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div>';input.focus();};
+    function renderHistory(){ historyList.innerHTML=chats.map(c=>`<div class="history-row"><button class="history-open ${c.id===activeId?'active':''}" data-open="${c.id}">${escapeHtml(c.title||'แชตใหม่')}</button><button class="history-delete" data-delete="${c.id}" title="ลบแชต" aria-label="ลบแชต">×</button></div>`).join(''); }
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function beginNew(){ activeId=null; titleEl.textContent='แชตใหม่'; thread.innerHTML='<div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div>';renderHistory();input.focus(); }
+    function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;activeId=id;titleEl.textContent=chat.title||'แชตใหม่';thread.innerHTML='';for(const m of chat.messages||[])bubble(m.role,m.content);renderHistory();}
+    function persist(role,content){let chat=chats.find(c=>c.id===activeId);if(!chat){chat={id:crypto.randomUUID(),title:role==='user'?content.slice(0,42):'แชตใหม่',created:Date.now(),messages:[]};activeId=chat.id;chats.unshift(chat);}chat.messages.push({role,content});chat.updated=Date.now();chats.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));titleEl.textContent=chat.title;save();renderHistory();}
+    historyList.addEventListener('click',e=>{const del=e.target.closest('[data-delete]');if(del){const id=del.dataset.delete;chats=chats.filter(c=>c.id!==id);save();if(activeId===id)beginNew();else renderHistory();return;}const open=e.target.closest('[data-open]');if(open)openChat(open.dataset.open);});
+    document.querySelector('#new').onclick=beginNew;
+    async function refreshStatus(){try{const r=await fetch('/ui/status');const data=await r.json();if(data.configured){statusEl.textContent='· พร้อมใช้งาน';setupEl.classList.remove('show');}else{statusEl.textContent='· ต้องตั้งค่าโมเดล';setupEl.textContent='ตั้งค่าอีกนิดเพื่อเริ่มคุยกับ AI\n• '+data.issues.join('\n• ');setupEl.classList.add('show');}}catch{statusEl.textContent='· ตรวจสถานะไม่สำเร็จ';}}
+    renderHistory();refreshStatus();
     form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;document.querySelector('#welcome')?.remove();bubble('user',message);input.value='';input.style.height='';send.disabled=true;statusEl.textContent='· กำลังคิด';const pending=bubble('assistant','กำลังคิด…');
-      try{const r=await fetch('/ui/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})});const data=await r.json();if(!r.ok)throw new Error(data.detail||'ส่งข้อความไม่สำเร็จ');pending.textContent=data.reply||'(ไม่มีข้อความตอบกลับ)';history.push({role:'user',content:message},{role:'assistant',content:data.reply||''});statusEl.textContent='· พร้อมใช้งาน';}
+      const prior=chats.find(c=>c.id===activeId)?.messages||[];
+      try{const r=await fetch('/ui/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:prior.slice(-20)})});const data=await r.json();if(!r.ok)throw new Error(data.detail||'ส่งข้อความไม่สำเร็จ');pending.textContent=data.reply||'(ไม่มีข้อความตอบกลับ)';persist('user',message);persist('assistant',data.reply||'');statusEl.textContent='· พร้อมใช้งาน';}
       catch(err){pending.textContent='เชื่อมต่อไม่สำเร็จ: '+err.message;pending.classList.add('error');statusEl.textContent='· ตรวจการตั้งค่าโมเดล';}
       finally{send.disabled=false;input.focus();}});
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
