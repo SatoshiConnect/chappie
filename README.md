@@ -8,6 +8,12 @@ Users should be able to start with hosted models without downloading large model
 
 LibreChat provides the proposed chat interface and provider access. Nanobot provides an agent runtime for tool-using tasks. Chappie adds companion memory, budget-aware model selection, routing policy, and safer tool permissions. The complete vision and staged roadmap are in [docs/product-vision.md](docs/product-vision.md).
 
+## Rattle experiment
+
+You asked to prototype Chappie in Rattle. The first isolated Rattle component is [prototype/rattle/model_policy.rs](prototype/rattle/model_policy.rs), a pure model-selection policy for price, minimum capability, availability, and local-only preferences. Its scope and limitations are in [prototype/rattle/README.md](prototype/rattle/README.md).
+
+This is not a complete Chappie implementation in Rattle. Rattle is an upstream research preview with an incomplete standard library. This environment has 17 GiB memory and about 1.6 GiB free disk, below Rattle's documented toolchain requirements. The Rattle compiler is not installed, so the source has not been compiled or run. The current LibreChat/Nanobot adapter remains a separate Python integration experiment.
+
 ## Run the starter locally
 
 Requirements: Docker Desktop or Docker Engine with the Compose plugin, an internet connection, and a model provider key. This starter does not download local model weights.
