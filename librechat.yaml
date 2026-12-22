@@ -1,0 +1,14 @@
+version: 1.2.8
+cache: true
+endpoints:
+  custom:
+    - name: Chappie Nanobot
+      apiKey: "${NANOBOT_API_KEY}"
+      baseURL: http://gateway:8000/v1
+      models:
+        default:
+          - nanobot
+        fetch: false
+      titleConvo: true
+      titleModel: nanobot
+      modelDisplayLabel: Nanobot
