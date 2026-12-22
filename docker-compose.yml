@@ -1,0 +1,41 @@
+services:
+  librechat:
+    image: ghcr.io/danny-avila/librechat-dev:latest
+    ports:
+      - "127.0.0.1:${LIBRECHAT_PORT:-3080}:3080"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3080
+      CREDS_KEY: ${CREDS_KEY:?Set CREDS_KEY in .env}
+      CREDS_IV: ${CREDS_IV:?Set CREDS_IV in .env}
+      NANOBOT_API_KEY: ${NANOBOT_API_KEY:?Set NANOBOT_API_KEY in .env}
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      CONFIG_PATH: /app/librechat.yaml
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml:ro
+    depends_on:
+      - mongodb
+      - gateway
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:7
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    environment:
+      NANOBOT_API_KEY: ${NANOBOT_API_KEY:?Set NANOBOT_API_KEY in .env}
+      NANOBOT_MODEL: ${NANOBOT_MODEL:-nanobot}
+      NANOBOT_CONFIG: /data/config.json
+      NANOBOT_WORKSPACE: /data/workspace
+    volumes:
+      - ./nanobot-data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
