@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chappie</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0e1014; --panel:#171a21; --line:#292e39; --text:#eceef4; --muted:#a2a8b6; --accent:#b3f36b; }
+    * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .app { display:grid; grid-template-columns:250px 1fr; min-height:100vh } aside { padding:24px 18px; border-right:1px solid var(--line); background:#12151a }
+    .brand { font-size:22px; font-weight:750; letter-spacing:.2px; padding:2px 10px 26px } .brand span { color:var(--accent) }
+    .new { width:100%; padding:11px 14px; background:transparent; color:var(--text); border:1px solid #414754; border-radius:10px; text-align:left; cursor:pointer }
+    .side-note { margin:22px 10px; color:var(--muted); font-size:13px } main { display:flex; flex-direction:column; min-height:100vh; }
+    header { padding:19px 28px; border-bottom:1px solid var(--line); color:var(--muted); font-size:14px }
+    #thread { width:min(850px,100%); margin:0 auto; padding:32px 24px 18px; flex:1; display:flex; flex-direction:column; gap:20px }
+    .welcome { margin:auto; text-align:center; max-width:520px; padding:30px } .welcome h1 { font-size:32px; margin:0 0 8px } .welcome p { color:var(--muted); margin:0 }
+    .msg { max-width:84%; padding:13px 17px; border-radius:16px; white-space:pre-wrap; overflow-wrap:anywhere }
+    .user { align-self:flex-end; background:#252a34 } .assistant { align-self:flex-start; background:var(--panel); border:1px solid var(--line) }
+    .assistant code { padding:2px 5px; background:#262b34; border-radius:5px; font: .92em ui-monospace,SFMono-Regular,Consolas,monospace }
+    .codeblock { margin:8px 0; overflow:hidden; border:1px solid #343b47; border-radius:10px; background:#0d0f13 }
+    .codehead { display:flex; justify-content:space-between; align-items:center; padding:5px 10px; color:var(--muted); background:#1d2128; font-size:12px }
+    .copy-code { border:0; padding:4px 8px; background:transparent; color:var(--muted); cursor:pointer }
+    .codeblock pre { margin:0; padding:12px; overflow-x:auto; white-space:pre; font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace }
+    .codeblock code { padding:0; background:none; border-radius:0 }
+    .history { margin-top:22px; display:flex; flex-direction:column; gap:5px; max-height:calc(100vh - 180px); overflow:auto }
+    .history-label { color:#747b89; font-size:12px; padding:0 10px 5px }
+    .history-row { display:flex; gap:4px; align-items:center }
+    .history-open { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; color:var(--muted); background:transparent; border:0; border-radius:8px; padding:9px 10px; cursor:pointer }
+    .history-open:hover,.history-open.active { color:var(--text); background:#20242c }
+    .history-delete { border:0; color:#858c99; background:transparent; cursor:pointer; padding:8px; border-radius:7px }
+    .history-delete:hover { color:#ff8b8b; background:#29232a }
+    .setup { display:none; margin:22px auto 0; width:min(850px,100%); padding:13px 16px; border:1px solid #71572a; background:#2b2416; color:#f5d99d; border-radius:12px; white-space:pre-wrap }
+    .setup.show { display:block }
+    form { width:min(850px,100%); margin:0 auto; padding:12px 24px 25px } .box { display:flex; align-items:end; gap:10px; padding:10px; background:var(--panel); border:1px solid #363c48; border-radius:16px; box-shadow:0 10px 40px #0003 }
+    textarea { flex:1; resize:none; min-height:44px; max-height:180px; border:0; outline:0; color:var(--text); background:transparent; font:inherit; padding:10px 8px }
+    button.send { border:0; border-radius:11px; min-width:44px; height:44px; color:#14180d; background:var(--accent); font-size:19px; cursor:pointer } button:disabled { opacity:.55; cursor:wait }
+    .hint { text-align:center; color:#747b89; font-size:12px; margin-top:10px } .error { color:#ff8b8b }
+    @media(max-width:700px) { .app {grid-template-columns:1fr} aside { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; padding:12px 16px; border-right:0; border-bottom:1px solid var(--line) } .brand {padding:0} .new {width:auto} .side-note {display:none} .history {grid-column:1/-1; flex-direction:row; max-height:none; overflow-x:auto; margin-top:0} .history-row {flex:0 0 190px} header {padding:13px 18px} #thread {padding:20px 16px} .setup {width:auto; margin:12px 16px 0} form {padding:10px 14px 18px} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside><div class="brand"><span>✦</span> Chappie</div><button class="new" id="new">＋ เริ่มแชตใหม่</button><div class="side-note">คู่คิดที่เลือกใช้ Nanobot<br>กับโมเดลที่คุณตั้งค่าไว้<br><br>ประวัติเก็บในเบราว์เซอร์นี้</div><div id="history-list" class="history"></div></aside>
+    <main><header><span id="chat-title">แชตใหม่</span> <span id="status">· กำลังตรวจการตั้งค่า</span></header><div id="setup" class="setup"></div><section id="thread"><div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div></section>
+      <form id="form"><div class="box"><textarea id="input" rows="1" placeholder="ส่งข้อความถึง Chappie…" aria-label="ข้อความ"></textarea><button class="send" id="send" aria-label="ส่งข้อความ">↑</button></div><div class="hint">Chappie ใช้ Nanobot เชื่อมกับโมเดลที่ตั้งค่าไว้</div></form>
+    </main>
+  </div>
+  <script>
+    const form=document.querySelector('#form'), input=document.querySelector('#input'), thread=document.querySelector('#thread'), send=document.querySelector('#send'), statusEl=document.querySelector('#status'), titleEl=document.querySelector('#chat-title'), setupEl=document.querySelector('#setup'), historyList=document.querySelector('#history-list');
+    const STORAGE_KEY='chappie.conversations.v1';
+    let chats=[];
+    try { chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); if(!Array.isArray(chats))chats=[]; } catch { chats=[]; }
+    let activeId=null;
+    function save(){ try { chats=chats.slice(0,40); for(const c of chats)c.messages=(c.messages||[]).slice(-60); localStorage.setItem(STORAGE_KEY,JSON.stringify(chats)); } catch { statusEl.textContent='· พื้นที่เก็บประวัติเต็ม'; } }
+    function bubble(role, content, cls=role){ const el=document.createElement('div'); el.className='msg '+cls; if(role==='assistant')renderAssistant(el,content);else el.textContent=content; thread.append(el); thread.scrollTop=thread.scrollHeight; return el; }
+    function renderAssistant(parent,source){const fence=/```([^\n`]*)\n([\s\S]*?)```/g;let cursor=0;for(const match of source.matchAll(fence)){appendInline(parent,source.slice(cursor,match.index));const block=document.createElement('div');block.className='codeblock';const bar=document.createElement('div');bar.className='codehead';const lang=document.createElement('span');lang.textContent=match[1]||'code';const copy=document.createElement('button');copy.type='button';copy.className='copy-code';copy.textContent='คัดลอก';const pre=document.createElement('pre');const code=document.createElement('code');code.textContent=match[2].replace(/\n$/,'');pre.append(code);bar.append(lang,copy);block.append(bar,pre);parent.append(block);cursor=match.index+match[0].length;}appendInline(parent,source.slice(cursor));}
+    function appendInline(parent,text){const token=/(`[^`\n]+`|\*\*[^*]+\*\*)/g;let cursor=0;for(const match of text.matchAll(token)){parent.append(document.createTextNode(text.slice(cursor,match.index)));const node=match[0];if(node.startsWith('`')){const code=document.createElement('code');code.textContent=node.slice(1,-1);parent.append(code);}else{const strong=document.createElement('strong');strong.textContent=node.slice(2,-2);parent.append(strong);}cursor=match.index+node.length;}parent.append(document.createTextNode(text.slice(cursor)));}
+    function renderHistory(){ historyList.innerHTML=chats.map(c=>`<div class="history-row"><button class="history-open ${c.id===activeId?'active':''}" data-open="${c.id}">${escapeHtml(c.title||'แชตใหม่')}</button><button class="history-delete" data-delete="${c.id}" title="ลบแชต" aria-label="ลบแชต">×</button></div>`).join(''); }
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function beginNew(){ activeId=null; titleEl.textContent='แชตใหม่'; thread.innerHTML='<div class="welcome" id="welcome"><h1>วันนี้ให้ช่วยอะไรดี?</h1><p>คุย วางแผน หรือสั่งให้ช่วยทำงานได้เลย</p></div>';renderHistory();input.focus(); }
+    function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;activeId=id;titleEl.textContent=chat.title||'แชตใหม่';thread.innerHTML='';for(const m of chat.messages||[])bubble(m.role,m.content);renderHistory();}
+    function persist(role,content){let chat=chats.find(c=>c.id===activeId);if(!chat){chat={id:crypto.randomUUID(),title:role==='user'?content.slice(0,42):'แชตใหม่',created:Date.now(),messages:[]};activeId=chat.id;chats.unshift(chat);}chat.messages.push({role,content});chat.updated=Date.now();chats.sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));titleEl.textContent=chat.title;save();renderHistory();}
+    historyList.addEventListener('click',e=>{const del=e.target.closest('[data-delete]');if(del){const id=del.dataset.delete;chats=chats.filter(c=>c.id!==id);save();if(activeId===id)beginNew();else renderHistory();return;}const open=e.target.closest('[data-open]');if(open)openChat(open.dataset.open);});
+    thread.addEventListener('click',async e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.codeblock').querySelector('code').textContent;try{await navigator.clipboard.writeText(code);button.textContent='คัดลอกแล้ว';setTimeout(()=>button.textContent='คัดลอก',1300);}catch{button.textContent='คัดลอกไม่ได้';}});
+    document.querySelector('#new').onclick=beginNew;
+    async function refreshStatus(){try{const r=await fetch('/ui/status');const data=await r.json();if(data.configured){statusEl.textContent='· พร้อมใช้งาน';setupEl.classList.remove('show');}else{statusEl.textContent='· ต้องตั้งค่าโมเดล';setupEl.textContent='ตั้งค่าอีกนิดเพื่อเริ่มคุยกับ AI\n• '+data.issues.join('\n• ');setupEl.classList.add('show');}}catch{statusEl.textContent='· ตรวจสถานะไม่สำเร็จ';}}
+    renderHistory();refreshStatus();
+    form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;document.querySelector('#welcome')?.remove();bubble('user',message);input.value='';input.style.height='';send.disabled=true;statusEl.textContent='· กำลังคิด';const pending=bubble('assistant','กำลังคิด…');
+      const prior=chats.find(c=>c.id===activeId)?.messages||[];
+      try{const r=await fetch('/ui/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:prior.slice(-20)})});const data=await r.json();if(!r.ok)throw new Error(data.detail||'ส่งข้อความไม่สำเร็จ');pending.replaceWith(bubble('assistant',data.reply||'(ไม่มีข้อความตอบกลับ)'));persist('user',message);persist('assistant',data.reply||'');statusEl.textContent='· พร้อมใช้งาน';}
+      catch(err){pending.textContent='เชื่อมต่อไม่สำเร็จ: '+err.message;pending.classList.add('error');statusEl.textContent='· ตรวจการตั้งค่าโมเดล';}
+      finally{send.disabled=false;input.focus();}});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+    input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';});
+  </script>
+</body></html>

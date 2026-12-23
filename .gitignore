@@ -1,0 +1,5 @@
+.env
+nanobot-data/config.json
+nanobot-data/workspace/
+__pycache__/
+*.py[cod]
