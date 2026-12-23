@@ -2,7 +2,7 @@
 Updated: 2026-12-22. **Research shortlist, not installed dependencies or a verified compatibility matrix.**
 
 ## Current repository evidence
-- `main`: Rust local control host, SQLite journal and experience records, policy validation, approval broker, recovery, basic app/URL launching. See `rust-first/ROADMAP.md` and `rust-first/rust/`.
+- `main`: Rust local control host, SQLite journal and experience records, policy validation, approval broker, recovery, basic app/URL launching. See `rattle-first/ROADMAP.md` and `rattle-first/rust/` on `main`.
 - `feat/rust-first-starter`: Rust-only branch with the experimental Freefall dry-run bridge (`freefall_bridge`), **not yet merged to `main` or end-to-end tested**.
 - `feat/librechat-nanobot-integration`: separate experimental integration branch; **not merged**.
 - No verified M3 macOS end-to-end test. The Rust host does not yet implement LLM planning, MCP client, Ollama, browser interaction, full file/terminal execution or robotics.
