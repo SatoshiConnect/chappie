@@ -13,6 +13,7 @@ pub mod chappie_core;
 pub mod command_parser;
 pub mod doctor;
 pub mod durable_broker;
+pub mod emergency_stop;
 pub mod experience;
 pub mod instance_lock;
 pub mod journal;
@@ -26,6 +27,7 @@ pub mod mac_approval {
 pub mod mission1;
 pub mod proposal_protocol;
 pub mod recovery;
+pub mod risk;
 pub mod session_recovery;
 pub mod tool_gateway;
 pub mod util;

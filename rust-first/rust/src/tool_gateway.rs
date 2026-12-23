@@ -1,5 +1,6 @@
 //! Fail-closed tool proposal gateway. Validates and normalizes only.
 use crate::local_control::{action_fields, all_allowed_fields, classify};
+use crate::risk::risk_tier_name;
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 
@@ -52,6 +53,7 @@ pub fn normalize_proposal(payload: &Value) -> Value {
     json!({
         "accepted": true,
         "reason_code": "REQUIRES_LOCAL_USER_APPROVAL",
+        "risk_tier": risk_tier_name(action).unwrap_or("UNKNOWN"),
         "proposal": Value::Object(proposal)
     })
 }

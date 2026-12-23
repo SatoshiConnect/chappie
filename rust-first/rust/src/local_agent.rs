@@ -5,6 +5,7 @@
 //! approval before expiry. One process at a time via InstanceLock.
 use crate::action_verifier::{probe as action_probe, verification_codes};
 use crate::durable_broker::DurableBroker;
+use crate::emergency_stop::{is_engaged, EMERGENCY_STOP_ACTIVE};
 use crate::instance_lock::{InstanceLock, LockError};
 use crate::journal::TaskJournal;
 use crate::local_control::{all_allowed_fields, classify, proposal_from_request};
@@ -80,6 +81,20 @@ fn fail(journal: &TaskJournal, broker: &DurableBroker, task_id: &str, reason: &s
     json!({"ok": false, "task_id": task_id, "state": "FAILED", "reason_code": code})
 }
 
+fn stop_gate(
+    journal: &TaskJournal,
+    broker: &DurableBroker,
+    nonce: &Value,
+    proposal: &Value,
+    task_id: &str,
+) -> Option<Value> {
+    if !is_engaged(&journal.path) {
+        return None;
+    }
+    broker.decide(nonce, proposal, "cancel");
+    Some(fail(journal, broker, task_id, EMERGENCY_STOP_ACTIVE))
+}
+
 fn prepare_request(journal: &TaskJournal, request: &Value) -> Result<(String, serde_json::Map<String, Value>), Value> {
     let Some(obj) = request.as_object() else {
         return Err(json!({"ok": false, "reason_code": "INVALID_REQUEST"}));
@@ -139,6 +154,9 @@ fn run_with_broker(
 ) -> Value {
     let (task_id, proposal_map) = prepared;
     let proposal = Value::Object(proposal_map);
+    if is_engaged(&journal.path) {
+        return json!({"ok": false, "reason_code": EMERGENCY_STOP_ACTIVE});
+    }
     let submitted = broker.submit(&json!({"protocol_version": 1, "proposal": proposal}));
     if submitted.get("accepted") != Some(&Value::Bool(true)) {
         return json!({
@@ -160,7 +178,13 @@ fn run_with_broker(
         });
     }
     let probe = opts.probe.unwrap_or(&default_probe);
+    if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+        return stopped;
+    }
     let was_running = safe_probe(probe, request);
+    if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+        return stopped;
+    }
 
     if let Some(approval) = opts.approval {
         let outcome = match approval(request) {
@@ -178,6 +202,9 @@ fn run_with_broker(
             broker.decide(&nonce, &proposal, "deny");
             return fail(journal, broker, &task_id, reason);
         }
+        if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+            return stopped;
+        }
         let recorded = broker.decide(&nonce, &proposal, "record");
         if recorded.get("recorded") != Some(&Value::Bool(true)) {
             let reason = recorded
@@ -185,6 +212,9 @@ fn run_with_broker(
                 .and_then(Value::as_str)
                 .unwrap_or("APPROVAL_REJECTED");
             return fail(journal, broker, &task_id, reason);
+        }
+        if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+            return stopped;
         }
         broker.record_result(&task_id, "EXECUTED");
     } else {
@@ -206,6 +236,9 @@ fn run_with_broker(
                 .unwrap_or("USER_DENIED");
             broker.decide(&nonce, &proposal, "deny");
             return fail(journal, broker, &task_id, reason);
+        }
+        if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+            return stopped;
         }
         // Record approval in the ledger before any side effect.
         let recorded = broker.decide(&nonce, &proposal, "record");
@@ -231,9 +264,15 @@ fn run_with_broker(
                 .unwrap_or("EXECUTION_FAILED");
             return fail(journal, broker, &task_id, reason);
         }
+        if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+            return stopped;
+        }
         broker.record_result(&task_id, "EXECUTED");
     }
 
+    if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
+        return stopped;
+    }
     journal.transition(&uuid_v4(), &task_id, "VERIFYING", false, Some(1));
     verify_after_launch(journal, broker, request, &task_id, was_running, probe)
 }
@@ -246,6 +285,12 @@ fn verify_after_launch(
     was_running: Option<bool>,
     probe: ProbeFn,
 ) -> Value {
+    if is_engaged(&journal.path) {
+        broker.record_result(task_id, EMERGENCY_STOP_ACTIVE);
+        journal.transition(&uuid_v4(), task_id, "FAILED", false, Some(2));
+        return json!({"ok": false, "task_id": task_id, "state": "FAILED",
+                      "reason_code": EMERGENCY_STOP_ACTIVE});
+    }
     let action = request.get("action").and_then(Value::as_str).unwrap_or("");
     let Some((verified_code, failed_code)) = verification_codes(action) else {
         broker.record_result(task_id, "VERIFICATION_UNAVAILABLE");
@@ -275,6 +320,12 @@ fn verify_after_launch(
                           "reason_code": "VERIFICATION_ERROR"});
         }
     };
+    if is_engaged(&journal.path) {
+        broker.record_result(task_id, EMERGENCY_STOP_ACTIVE);
+        journal.transition(&uuid_v4(), task_id, "FAILED", false, Some(2));
+        return json!({"ok": false, "task_id": task_id, "state": "FAILED",
+                      "reason_code": EMERGENCY_STOP_ACTIVE});
+    }
     match now_running {
         Some(true) => {
             let completed = journal.transition(&uuid_v4(), task_id, "COMPLETED", true, Some(2));

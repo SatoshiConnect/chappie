@@ -11,6 +11,7 @@
 //! - Linux: `zenity --question` with buttons Deny / Allow Once, cancel by default.
 //! - Windows: PowerShell `MessageBox` OKCancel, cancel by default.
 use crate::local_control::{classify, execute_with, Runner};
+use crate::risk::risk_tier_name;
 use crate::util::{canonical_json, safe_text, sha256_hex};
 use serde_json::{json, Map, Value};
 
@@ -148,6 +149,11 @@ pub fn approval_message(request: &Value, fingerprint: &str) -> String {
             }
         ),
     ];
+    let action_name = request.get("action").and_then(Value::as_str).unwrap_or("");
+    lines.push(format!(
+        "Risk: {}",
+        risk_tier_name(action_name).unwrap_or("UNKNOWN")
+    ));
     if request.get("action").and_then(Value::as_str) == Some("write_file") {
         if let Some(content) = request.get("content").and_then(Value::as_str) {
             lines.push(format!("Content bytes: {}", content.as_bytes().len()));

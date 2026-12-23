@@ -17,6 +17,8 @@
 - Per-action verification probes wired into the local agent: `read_file` (file is readable UTF-8), `list_directory` (directory is listable), `write_file` (file content matches the approved content), `open_app` (process probe). `open_url` and `run_command` have no read-only probe and stay `VERIFICATION_UNAVAILABLE`.
 - GitHub Actions test workflow: Rust host tests on Linux, macOS and Windows.
 - Experimental Freefall bridge (`freefall_bridge` binary): dry-run-only CLI adapter that forwards `freefall run --dry-run --text TASK`. No live desktop actions and no CHAPPIE journal/approval integration.
+- Risk tiers for every allowlisted action: `LOW` (`open_app`, `open_url`), `MEDIUM` (`read_file`, `list_directory`), `HIGH` (`write_file`, `run_command`). The tier is shown in the approval dialog and in tool gateway proposals. All actions still require explicit interactive user approval.
+- Independent Emergency Stop (`emergency_stop` binary and `emergency_stop.rs`): persisted in the local SQLite file, engaged or released only by a separate local command, never by a request field. When engaged, new requests fail closed with `EMERGENCY_STOP_ACTIVE` before prompt or execution, pending proposals are cancelled, and stale RUNNING/VERIFYING tasks fail. The flag survives restart until explicit release.
 
 ## Not implemented / not verified
 - Real Safari launch and native dialog test on a MacBook.
@@ -31,5 +33,4 @@
 ## Next gates
 1. Run Mission 1 on a real MacBook and record the result.
 2. Implement Mission 2 execution behind the approval broker and verification probes.
-3. Add risk tiers and an independent Emergency Stop.
-4. Record experience lessons for new actions.
+3. Record experience lessons for new actions.

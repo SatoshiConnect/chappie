@@ -24,6 +24,26 @@ Allowlisted apps: macOS `Safari`, `TextEdit`, `Finder`; Linux `Firefox`,
 `Files`; Windows `Notepad`, `Explorer`, `Firefox`. HTTPS URLs are allowed.
 Other apps are rejected with `APP_NOT_ALLOWED` or `APP_NOT_AVAILABLE`.
 
+## Emergency Stop and risk tiers
+
+Every action has a risk tier shown in the approval dialog: `LOW` (`open_app`,
+`open_url`), `MEDIUM` (`read_file`, `list_directory`) and `HIGH` (`write_file`,
+`run_command`). All actions still need explicit user approval.
+
+The Emergency Stop is independent from requests and approvals. Only a local
+command can engage or release it:
+
+```sh
+cd rust
+cargo run --quiet --bin emergency_stop -- status
+cargo run --quiet --bin emergency_stop -- engage "manual stop"
+cargo run --quiet --bin emergency_stop -- release "operator checked"
+```
+
+Use `--db <path>` for another SQLite file (default `~/.chappie/local.sqlite`).
+When engaged, requests fail with `EMERGENCY_STOP_ACTIVE` and nothing executes.
+The state survives restart until an explicit release.
+
 ## Run tests
 
 Rust host (macOS, Linux, Windows):

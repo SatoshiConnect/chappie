@@ -25,6 +25,8 @@ Safety design:
 - Every request goes through `DurableBroker` in the same SQLite file (`~/.chappie/local.sqlite`, directory permission 0700). Each request gets a single-use nonce and a 60-second expiry. The user decision is recorded before any side effect. Expired, replayed or changed requests are rejected and never execute.
 - Broker history records the sequence `SUBMITTED`, `RECORDED` or `DENIED`/`EXPIRED`/`CANCELLED`/`MISMATCH`, then result events such as `EXECUTED`, `VERIFIED_APP_RUNNING`, or `VERIFICATION_FAILED_APP_NOT_RUNNING`.
 - On startup, pending broker proposals and stale `RUNNING`/`VERIFYING` tasks are invalidated. No work resumes.
+- Risk tiers: `LOW` (`open_app`, `open_url`), `MEDIUM` (`read_file`, `list_directory`), `HIGH` (`write_file`, `run_command`). The approval dialog shows the tier. Every action still needs explicit approval.
+- Emergency Stop is an independent local switch stored in the same SQLite file (`emergency_stop` binary: `engage`, `status`, `release`, optional `--db`). No request JSON can engage or release it. When engaged, new requests return `EMERGENCY_STOP_ACTIVE` before the prompt or executor, pending proposals are cancelled, active tasks fail, and the state persists across restart until an explicit release. The agent checks the stop before approval, before recording, before execution and before verification completes. If the stop state cannot be read, the check fails closed.
 - No network listener, SSH, remote control, root permissions or unattended automation.
 
 Known limitations:
