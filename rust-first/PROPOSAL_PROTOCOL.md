@@ -4,7 +4,7 @@ The planner can propose actions but cannot authorize them. This module
 validates a versioned envelope and calculates a deterministic SHA-256 digest.
 
 ```sh
-cd rattle-first
+cd rust-first
 printf '%s\n' '{"protocol_version":1,"proposal":{"task_id":"task-1","action":"open_app","app":"Safari"}}' | cargo run --quiet --manifest-path rust/Cargo.toml --bin proposal_protocol
 ```
 

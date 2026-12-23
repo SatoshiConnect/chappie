@@ -9,7 +9,7 @@ directly, bind approval to a macOS user, or provide a durable transaction
 spanning the in-memory broker and SQLite. It is **not** crash recovery
 automation. It must not trigger an external action.
 
-Run: `cd rattle-first/rust && cargo test`.
+Run: `cd rust-first/rust && cargo test`.
 
 Next: persist proposal lifecycle transactionally in SQLite, use an
 authenticated on-device approval UI, and test actual macOS behavior.

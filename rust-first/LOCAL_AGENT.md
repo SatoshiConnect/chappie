@@ -6,7 +6,7 @@ It reuses the native Allow Once/Deny dialog and the SQLite event journal.
 
 Run:
 ```sh
-cd rattle-first
+cd rust-first
 cargo test --manifest-path rust/Cargo.toml
 printf '%s\n' '{"task_id":"demo-001","action":"open_app","app":"Safari"}' | cargo run --quiet --manifest-path rust/Cargo.toml --bin local_agent
 ```
@@ -31,5 +31,5 @@ Known limitations:
 - Native approval is an experimental AppleScript UI, not an authenticated OS security boundary. A signed Swift approval app is still required for a real OS boundary (see `MAC_SETUP.md`).
 - The running-process probe proves process presence, not that a window opened or that the user saw it. URL launches and Finder cannot be independently verified.
 - SQLite journal uses a single process connection; concurrent processes need locking.
-- Integration with LibreChat, nanobot, OpenSkydive and Rattle compiler is not implemented.
+- Integration with LibreChat, nanobot and OpenSkydive is not implemented.
 - The full flow has not been run on the actual Mac yet. CI tests mock the GUI and the probe.

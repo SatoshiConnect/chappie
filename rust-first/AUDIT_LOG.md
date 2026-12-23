@@ -11,7 +11,7 @@ event-to-proposal binding, and integrity verification.
 
 Run unit tests:
 ```sh
-cd rattle-first/rust
+cd rust-first/rust
 cargo test
 ```
 

@@ -15,13 +15,13 @@ only a test seam, not an authentication mechanism; do not expose it via API.
 
 Run tests:
 ```sh
-cd rattle-first/rust
+cd rust-first/rust
 cargo test
 ```
 
 Example dry run:
 ```sh
-cd rattle-first
+cd rust-first
 printf '%s\n' '{"action":"open_app","app":"Safari"}' | cargo run --quiet --manifest-path rust/Cargo.toml --bin local_control
 ```
 

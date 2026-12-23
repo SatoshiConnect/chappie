@@ -2,8 +2,8 @@
 Updated: 2026-12-22. **Research shortlist, not installed dependencies or a verified compatibility matrix.**
 
 ## Current repository evidence
-- `main`: Rust local control host, SQLite journal and experience records, policy validation, approval broker, recovery, basic app/URL launching. See `rattle-first/ROADMAP.md` and `rattle-first/rust/`.
-- `feat/rattle-first-starter`: Rust-only branch with the experimental Freefall dry-run bridge (`freefall_bridge`), **not yet merged to `main` or end-to-end tested**.
+- `main`: Rust local control host, SQLite journal and experience records, policy validation, approval broker, recovery, basic app/URL launching. See `rust-first/ROADMAP.md` and `rust-first/rust/`.
+- `feat/rust-first-starter`: Rust-only branch with the experimental Freefall dry-run bridge (`freefall_bridge`), **not yet merged to `main` or end-to-end tested**.
 - `feat/librechat-nanobot-integration`: separate experimental integration branch; **not merged**.
 - No verified M3 macOS end-to-end test. The Rust host does not yet implement LLM planning, MCP client, Ollama, browser interaction, full file/terminal execution or robotics.
 
@@ -15,7 +15,7 @@ Updated: 2026-12-22. **Research shortlist, not installed dependencies or a verif
 | Native Rust inference | Candle | https://github.com/huggingface/candle | Future alternative to Ollama | Deferred |
 | Chat UI | LibreChat | https://github.com/danny-avila/LibreChat | External UI/API bridge | Separate branch |
 | Lightweight agent | Nanobot | Verify exact upstream repository before selecting | External service adapter | Separate branch |
-| Desktop control | Freefall | https://github.com/walidboulanouar/freefall | Explicit dry-run CLI bridge | Dry-run bridge on `feat/rattle-first-starter` |
+| Desktop control | Freefall | https://github.com/walidboulanouar/freefall | Explicit dry-run CLI bridge | Dry-run bridge on `feat/rust-first-starter` |
 | Desktop execution alternative | Open Interpreter | https://github.com/openinterpreter/openinterpreter | Evaluate as alternative, not concurrent controller | Candidate |
 | Browser agent | Browser Use | https://github.com/browser-use/browser-use | Sidecar/service API | Candidate |
 | Browser workflow | Skyvern | https://github.com/Skyvern-AI/skyvern | Evaluate license and service footprint | Deferred |

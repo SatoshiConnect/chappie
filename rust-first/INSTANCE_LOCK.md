@@ -13,6 +13,6 @@ for its entire lifetime, not only during startup.
 
 Run tests:
 ```sh
-cd rattle-first/rust
+cd rust-first/rust
 cargo test
 ```

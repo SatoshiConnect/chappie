@@ -1,10 +1,10 @@
-# CHAPPIE Rattle First — Phase 0/1 Starter
+# CHAPPIE Rust-first — Phase 0/1 Starter
 
 **Status:** Rust local control host for **macOS, Linux and Windows**. Rust is the
 only runtime; the former Python host and tests were removed. Mission 1 has a
 local command path: one natural-language open command, interactive approval,
-verified launch, and a saved experience. **No Rattle source, compiler execution,
-or formal proof has been completed.** There is no Ollama, planning, skill
+verified launch, and a saved experience. **No formal verification has been
+completed.** There is no Ollama, planning, skill
 library or nanobot integration yet. See `MISSION1.md`.
 
 ## Run Mission 1 (macOS, Linux, Windows)
@@ -42,13 +42,6 @@ printf '%s\n' '{"protocol_version":1,"request_id":"r1","task_id":"t1","operation
 
 Expected denial: `VERIFICATION_REQUIRED`.
 
-Rattle toolchain discovery (read-only, never runs a compiler):
-
-```sh
-cd rust
-cargo run --quiet --bin toolchain_check -- ../toolchain/upstream.json
-```
-
 ## Freefall desktop adapter (experimental)
 
 Freefall is an optional external desktop CLI, not part of CHAPPIE. The bridge
@@ -62,14 +55,8 @@ cargo run --bin freefall_bridge -- "describe what to do"
 It does not use the CHAPPIE approval broker, journal or verification yet. See
 `FREEFALL_INTEGRATION.md`.
 
-## Rattle-first migration gates
-
-1. Independently verify the real Rattle upstream and ARM64 build instructions.
-2. Pin a source commit; build/test in an isolated environment on the target Mac.
-3. Implement `core/CONTRACT.md` in verified Rattle syntax supported by that build.
-4. Execute the same test vectors against the Rust host and Rattle; compare results.
-5. Confirm proof-checker output independently from runtime unit tests.
-6. Add IPC, persistent journal, permissions and model adapters only after gates pass.
+## Safety
 
 Never use a policy result alone as authorization for external side effects.
 The host must enforce permissions, idempotency and human approval.
+No unattended automation, no auto-approval and no arbitrary shell execution.

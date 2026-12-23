@@ -4,11 +4,11 @@ This is a local, manually approved proof of concept, not a background agent.
 
 ## Preflight
 
-Download the `feat/rattle-first-starter` branch from the GitHub web UI
+Download the `feat/rust-first-starter` branch from the GitHub web UI
 using **Code > Download ZIP**, then extract it. From Terminal:
 
 ```sh
-cd /path/to/chappie/rattle-first
+cd /path/to/chappie/rust-first
 sh scripts/setup-local-mac.sh
 ```
 

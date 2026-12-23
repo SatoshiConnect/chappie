@@ -8,7 +8,7 @@ to an LLM or a network endpoint.
 
 Tests:
 ```sh
-cd rattle-first/rust
+cd rust-first/rust
 cargo test
 ```
 

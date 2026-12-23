@@ -15,7 +15,7 @@ affected by clock changes. SQLite is not tamper-proof.
 
 Test:
 ```sh
-cd rattle-first/rust
+cd rust-first/rust
 cargo test
 ```
 
