@@ -186,6 +186,7 @@ fn run_with_broker(
         return stopped;
     }
 
+    let exec_output: Option<Value>;
     if let Some(approval) = opts.approval {
         let outcome = match approval(request) {
             Ok(value) if value.is_object() => value,
@@ -202,6 +203,7 @@ fn run_with_broker(
             broker.decide(&nonce, &proposal, "deny");
             return fail(journal, broker, &task_id, reason);
         }
+        exec_output = outcome.get("output").cloned();
         if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
             return stopped;
         }
@@ -251,7 +253,7 @@ fn run_with_broker(
         }
         let outcome = match opts.executor {
             Some(executor) => executor(request, true),
-            None => Ok(crate::local_control::execute_with(request, true, None, None)),
+            None => Ok(crate::local_control::execute_approved(request, true)),
         };
         let outcome = match outcome {
             Ok(value) if value.is_object() => value,
@@ -264,6 +266,7 @@ fn run_with_broker(
                 .unwrap_or("EXECUTION_FAILED");
             return fail(journal, broker, &task_id, reason);
         }
+        exec_output = outcome.get("output").cloned();
         if let Some(stopped) = stop_gate(journal, broker, &nonce, &proposal, &task_id) {
             return stopped;
         }
@@ -274,7 +277,19 @@ fn run_with_broker(
         return stopped;
     }
     journal.transition(&uuid_v4(), &task_id, "VERIFYING", false, Some(1));
-    verify_after_launch(journal, broker, request, &task_id, was_running, probe)
+    let mut result = verify_after_launch(journal, broker, request, &task_id, was_running, probe);
+    if let Some(output) = exec_output {
+        let keep = matches!(
+            result.get("state").and_then(Value::as_str),
+            Some("COMPLETED") | Some("VERIFYING")
+        );
+        if keep {
+            if let Some(obj) = result.as_object_mut() {
+                obj.insert("output".to_string(), output);
+            }
+        }
+    }
+    result
 }
 
 fn verify_after_launch(

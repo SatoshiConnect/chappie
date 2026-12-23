@@ -3,8 +3,10 @@
 //!
 //! Mission 1 actions: open_app, open_url.
 //! Mission 2 actions: read_file, list_directory, write_file, run_command.
-//! Mission 2 actions have strict fields and validation only. Their execution
-//! is not implemented yet and fails closed with EXECUTION_NOT_IMPLEMENTED.
+//! They have strict fields and validation. Real approved execution lives in
+//! `execute_mission2_with` and `execute_approved` (used by the local agent
+//! after the broker records approval). The legacy `execute_with` helper keeps
+//! Mission 1 launches only and fails closed for Mission 2 actions.
 
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -168,32 +170,52 @@ fn lexical_normalize(path: &Path) -> PathBuf {
     result
 }
 
-fn classify_path(value: Option<&Value>, roots: &[PathBuf]) -> &'static str {
+fn checked_path(value: Option<&Value>, roots: &[PathBuf]) -> Result<PathBuf, &'static str> {
     let Some(value) = value else {
-        return "INVALID_PATH";
+        return Err("INVALID_PATH");
     };
     let Some(text) = value.as_str() else {
-        return "INVALID_PATH";
+        return Err("INVALID_PATH");
     };
     if text.is_empty() || text.chars().count() > MAX_PATH_LENGTH {
-        return "INVALID_PATH";
+        return Err("INVALID_PATH");
     }
     if crate::util::has_control(text) || !is_absolute_path(text) {
-        return "INVALID_PATH";
+        return Err("INVALID_PATH");
     }
     if has_dot_segment(text) {
-        return "PATH_NOT_ALLOWED";
+        return Err("PATH_NOT_ALLOWED");
     }
     let resolved = match resolve_path(Path::new(text)) {
         Ok(r) => lexical_normalize(&r),
-        Err(_) => return "INVALID_PATH",
+        Err(_) => return Err("INVALID_PATH"),
     };
     for root in allowed_roots(Some(roots)) {
         if path_is_under(&resolved, &root) {
-            return "APPROVAL_REQUIRED";
+            return Ok(resolved);
         }
     }
-    "PATH_NOT_ALLOWED"
+    Err("PATH_NOT_ALLOWED")
+}
+
+fn classify_path(value: Option<&Value>, roots: &[PathBuf]) -> &'static str {
+    match checked_path(value, roots) {
+        Ok(_) => "APPROVAL_REQUIRED",
+        Err(code) => code,
+    }
+}
+
+/// Re-check the path against the same roots at execution time.
+fn resolve_request_path(request: &Value, roots: Option<&[PathBuf]>) -> Result<PathBuf, &'static str> {
+    let defaults;
+    let source: &[PathBuf] = match roots {
+        Some(r) => r,
+        None => {
+            defaults = default_file_roots();
+            &defaults
+        }
+    };
+    checked_path(request.get("path"), source)
 }
 
 fn classify_content(value: Option<&Value>) -> &'static str {
@@ -478,6 +500,194 @@ pub fn execute_with(
 
 pub fn execute(request: &Value, approved: bool) -> Value {
     execute_with(request, approved, None, None)
+}
+
+pub const MAX_READ_BYTES: usize = 1024 * 1024;
+pub const MAX_STDOUT_BYTES: usize = 64 * 1024;
+pub const MAX_LIST_ENTRIES: usize = 1000;
+
+/// Injected command runner: returns (exit code, stdout). No shell is used.
+pub type CommandRunner<'a> = &'a dyn Fn(&[String]) -> Result<(i32, String), String>;
+
+fn execution_failed() -> Value {
+    json!({"executed": false, "reason_code": "EXECUTION_FAILED"})
+}
+
+fn truncate_stdout(mut stdout: String) -> (String, bool) {
+    if stdout.len() <= MAX_STDOUT_BYTES {
+        return (stdout, false);
+    }
+    let mut end = MAX_STDOUT_BYTES;
+    while end > 0 && !stdout.is_char_boundary(end) {
+        end -= 1;
+    }
+    stdout.truncate(end);
+    (stdout, true)
+}
+
+fn execute_read_file(request: &Value, roots: Option<&[PathBuf]>) -> Value {
+    let path = match resolve_request_path(request, roots) {
+        Ok(path) => path,
+        Err(code) => return json!({"executed": false, "reason_code": code}),
+    };
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(_) => return execution_failed(),
+    };
+    if !metadata.is_file() {
+        return execution_failed();
+    }
+    if metadata.len() > MAX_READ_BYTES as u64 {
+        return json!({"executed": false, "reason_code": "FILE_TOO_LARGE"});
+    }
+    match std::fs::read_to_string(&path) {
+        Ok(content) => json!({
+            "executed": true,
+            "reason_code": "EXECUTED",
+            "output": content
+        }),
+        Err(_) => execution_failed(),
+    }
+}
+
+fn execute_list_directory(request: &Value, roots: Option<&[PathBuf]>) -> Value {
+    let path = match resolve_request_path(request, roots) {
+        Ok(path) => path,
+        Err(code) => return json!({"executed": false, "reason_code": code}),
+    };
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(_) => return execution_failed(),
+    };
+    if !metadata.is_dir() {
+        return execution_failed();
+    }
+    let entries_iter = match std::fs::read_dir(&path) {
+        Ok(iter) => iter,
+        Err(_) => return execution_failed(),
+    };
+    let mut entries: Vec<String> = Vec::new();
+    let mut truncated = false;
+    for entry in entries_iter {
+        let Ok(entry) = entry else {
+            return execution_failed();
+        };
+        if entries.len() >= MAX_LIST_ENTRIES {
+            truncated = true;
+            break;
+        }
+        entries.push(entry.file_name().to_string_lossy().to_string());
+    }
+    entries.sort();
+    let count = entries.len();
+    json!({
+        "executed": true,
+        "reason_code": "EXECUTED",
+        "output": {"entries": entries, "count": count, "truncated": truncated}
+    })
+}
+
+fn execute_write_file(request: &Value, roots: Option<&[PathBuf]>) -> Value {
+    let path = match resolve_request_path(request, roots) {
+        Ok(path) => path,
+        Err(code) => return json!({"executed": false, "reason_code": code}),
+    };
+    let Some(content) = request.get("content").and_then(Value::as_str) else {
+        return json!({"executed": false, "reason_code": "INVALID_CONTENT"});
+    };
+    if content.as_bytes().len() > MAX_CONTENT_BYTES {
+        return json!({"executed": false, "reason_code": "INVALID_CONTENT"});
+    }
+    match std::fs::write(&path, content.as_bytes()) {
+        Ok(_) => json!({
+            "executed": true,
+            "reason_code": "EXECUTED",
+            "output": {"path": path.to_string_lossy().to_string(), "bytes": content.as_bytes().len()}
+        }),
+        Err(_) => execution_failed(),
+    }
+}
+
+fn execute_run_command(
+    request: &Value,
+    roots: Option<&[PathBuf]>,
+    runner: Option<CommandRunner>,
+) -> Value {
+    let classification = classify_with_roots(request, roots);
+    if classification != "APPROVAL_REQUIRED" {
+        return json!({"executed": false, "reason_code": classification});
+    }
+    let argv: Vec<String> = match request.get("argv").and_then(Value::as_array) {
+        Some(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                match item.as_str() {
+                    Some(arg) => out.push(arg.to_string()),
+                    None => return json!({"executed": false, "reason_code": "INVALID_ARGV"}),
+                }
+            }
+            out
+        }
+        None => return json!({"executed": false, "reason_code": "INVALID_ARGV"}),
+    };
+    let result = match runner {
+        Some(run) => run(&argv),
+        None => crate::util::run_command_timeout(&argv, 15, None),
+    };
+    let (code, stdout) = match result {
+        Ok((code, stdout)) => (code, stdout),
+        Err(_) => return execution_failed(),
+    };
+    let (stdout, truncated) = truncate_stdout(stdout);
+    if code == 0 {
+        json!({
+            "executed": true,
+            "reason_code": "EXECUTED",
+            "output": {"exit_code": code, "stdout": stdout, "truncated": truncated}
+        })
+    } else {
+        json!({
+            "executed": false,
+            "reason_code": "EXECUTION_FAILED",
+            "output": {"exit_code": code, "stdout": stdout, "truncated": truncated}
+        })
+    }
+}
+
+/// Real execution for Mission 2 actions. Caller must have recorded approval.
+/// The request is re-validated here, and file paths are re-checked at execution.
+pub fn execute_mission2_with(
+    request: &Value,
+    approved: bool,
+    roots: Option<&[PathBuf]>,
+    runner: Option<CommandRunner>,
+) -> Value {
+    let reason = classify_with_roots(request, roots);
+    if reason != "APPROVAL_REQUIRED" {
+        return json!({"executed": false, "reason_code": reason});
+    }
+    if !approved {
+        return json!({"executed": false, "reason_code": "APPROVAL_REQUIRED"});
+    }
+    let action = request.get("action").and_then(Value::as_str).unwrap_or("");
+    match action {
+        "read_file" => execute_read_file(request, roots),
+        "list_directory" => execute_list_directory(request, roots),
+        "write_file" => execute_write_file(request, roots),
+        "run_command" => execute_run_command(request, roots, runner),
+        _ => json!({"executed": false, "reason_code": "EXECUTION_NOT_IMPLEMENTED"}),
+    }
+}
+
+/// Default approved executor for the local agent: real Mission 2 actions and
+/// the allowlisted Mission 1 launches. No shell is used.
+pub fn execute_approved(request: &Value, approved: bool) -> Value {
+    let action = request.get("action").and_then(Value::as_str).unwrap_or("");
+    if matches!(action, "read_file" | "list_directory" | "write_file" | "run_command") {
+        execute_mission2_with(request, approved, None, None)
+    } else {
+        execute_with(request, approved, None, None)
+    }
 }
 
 /// Dry-run JSONL CLI helper.

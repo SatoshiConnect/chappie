@@ -24,6 +24,18 @@ Allowlisted apps: macOS `Safari`, `TextEdit`, `Finder`; Linux `Firefox`,
 `Files`; Windows `Notepad`, `Explorer`, `Firefox`. HTTPS URLs are allowed.
 Other apps are rejected with `APP_NOT_ALLOWED` or `APP_NOT_AVAILABLE`.
 
+## Mission 2 local actions
+
+The local agent (`local_agent` binary) executes these actions for real after the
+approval broker records consent: `read_file` (UTF-8 text, max 1 MiB),
+`list_directory` (sorted names, max 1000 entries), `write_file` (approved bytes,
+max 1024 bytes) and `run_command` (allowlisted argv only, no shell, 15-second
+timeout). File paths must be under `~/Documents`, `~/Desktop` or `~/Downloads`
+and are re-checked at execution time. Results include `output` on success.
+`read_file`, `list_directory` and `write_file` complete only after their probe
+verifies the result. `run_command` stays `VERIFYING` with
+`VERIFICATION_UNAVAILABLE` because it has no read-only probe.
+
 ## Emergency Stop and risk tiers
 
 Every action has a risk tier shown in the approval dialog: `LOW` (`open_app`,
