@@ -1,0 +1,263 @@
+name: Walker S2 upstream integration smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/robotics/**"
+      - "tests/robotics/test_actuate_urdf.py"
+      - "tests/robotics/test_standing_scene.py"
+      - "docs/robotics/phase4-joint-control.md"
+      - "docs/robotics/phase5-balance.md"
+      - "docs/robotics/phase7-motor-learning.md"
+      - "tests/robotics/test_motor_learning.py"
+      - ".github/workflows/walker-s2-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  walker-s2-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch CHAPPIE source archive (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${SOURCE_REF}" \
+            -o /tmp/chappie.tar.gz
+          tar -xzf /tmp/chappie.tar.gz --strip-components=1
+      - name: Fetch original UBTECH Walker S2 model archive
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/walker-s2
+          curl -fLsS --retry 3 \
+            "https://api.github.com/repos/UBTECH-Robot/WalkerS2-Model/tarball/master" \
+            -o /tmp/walker-s2.tar.gz
+          tar -xzf /tmp/walker-s2.tar.gz -C /tmp/walker-s2 --strip-components=1
+          test -f /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf
+      - name: Run static model inventory and record results
+        run: |
+          set -uo pipefail
+          inventory_rc=0
+          python3 tools/robotics/inventory_urdf.py /tmp/walker-s2 > /tmp/walker-inventory.txt 2>&1 || inventory_rc=$?
+          cat /tmp/walker-inventory.txt
+          echo "Inventory exit code: ${inventory_rc}"
+          echo "Inventory is diagnostic; an unsupported upstream variant does not block the dynamic import."
+      - name: Install MuJoCo
+        run: python3 -m pip install --user mujoco
+      - name: Try MuJoCo import and short simulation
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/mujoco_smoke.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            2>&1 | tee /tmp/walker-mujoco.txt
+      - name: Generate derived actuated MJCF and verify import
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --kp 1.0
+          python3 tools/robotics/mujoco_smoke.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --steps 100
+      - name: Write structured model spec and MuJoCo comparison report
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/model_spec.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --urdf-import \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml \
+            --report artifacts/walker-s2-model-spec.json
+      - name: Upload model spec report
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-model-spec
+          path: artifacts/walker-s2-model-spec.json
+          if-no-files-found: error
+      - name: Verify commanded joint response
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/joint_control_smoke.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml \
+            --joint L_elbow_roll_joint --offset 0.03 --steps 500
+      - name: Generate fixed-base motor and position models
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator motor --fixed-base --fallback-torque-limit 20.0
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-position-fixed.xml \
+            --actuator position --fixed-base --kp 1.0
+      - name: Generate Walker S2 standing scene (Phase 5)
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/robotics
+          python3 tools/robotics/standing_scene.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml \
+            > artifacts/robotics/walker-s2-standing-scene.json
+      - name: Python standing scene tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests/robotics -p "test_standing_scene.py" -v
+      - name: Phase 7 motor-learning tests (fast; synthetic fixture + MuJoCo env)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user numpy
+          python3 -m unittest discover -s tests/robotics -p "test_motor_learning.py" -v
+      - name: Rust joint-control tests (unit + MuJoCo integration)
+        env:
+          CHAPPIE_STANDING_SCENE: /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml
+        run: |
+          set -euo pipefail
+          cd tools/robotics/control-rs
+          cargo test --release --locked
+      - name: Joint performance benchmark (Rust PD vs MuJoCo position actuators)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-joint-bench \
+            --mjcf-torque /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --mjcf-position /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-position-fixed.xml \
+            --report artifacts/robotics/walker-s2-joint-bench.json \
+            --trajectory artifacts/walker-s2-joint-trajectories.json
+      - name: Validated skill flow (accepted skills)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-joint-ctl \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator torque --kp 4 --kd 0.6 --steps 6000 \
+            --track L_elbow_roll_joint \
+            --report artifacts/robotics/walker-s2-skill-run.json \
+            --skills-file tools/robotics/control-rs/examples/walker-s2-skills.json
+      - name: Invalid skills are rejected by the gateway (expected nonzero exit)
+        run: |
+          set -uo pipefail
+          rc=0
+          tools/robotics/control-rs/target/release/chappie-joint-ctl \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator torque --kp 4 --kd 0.6 --steps 6000 \
+            --report artifacts/robotics/walker-s2-skill-rejections.json \
+            --skills-file tools/robotics/control-rs/examples/walker-s2-invalid-skills.json \
+            > /tmp/skill-rejections.txt 2>&1 || rc=$?
+          cat /tmp/skill-rejections.txt
+          echo "chappie-joint-ctl exit code: ${rc}"
+          test "${rc}" -ne 0
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/walker-s2-skill-rejections.json").read_text())
+          assert report["passed"] is False, "invalid skill run must not pass"
+          results = report["results"]
+          assert len(results) == 6, results
+          assert all(r["status"] == "rejected" for r in results), results
+          assert all(r.get("error") for r in results), results
+          assert all("steps_run" not in r for r in results), "a rejected skill must not step the simulator"
+          print("All", len(results), "invalid skills were rejected before execution")
+          PY
+      - name: Standing balance acceptance (Phase 5, Tests A-F)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-balance \
+            --scene /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml \
+            --report artifacts/robotics/walker-s2-balance-report.json \
+            --scenario all --verbose
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/walker-s2-balance-report.json").read_text())
+          summary = report["summary"]
+          assert summary["passed"] is True, summary
+          assert summary["passed_count"] == summary["total"], summary
+          assert summary["total"] >= 9, summary
+          print("Phase 5 standing balance:", summary)
+          PY
+      - name: Phase 7 motor-learning pipeline smoke (short CPU PPO, no long training)
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/motor_learning.py             --model /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml             --db /tmp/chappie-phase7-smoke.sqlite             --policies-dir /tmp/chappie-phase7-smoke-policies             --checkpoints-dir /tmp/chappie-phase7-smoke-checkpoints             train --task single_joint --steps 2048 --seed 5 --workers 1             --rollout-steps 512 --epochs 1 --minibatch 128 --hidden 16,16             --eval-seed-count 3 --quiet             --report artifacts/robotics/phase7-smoke-train.json
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/phase7-smoke-train.json").read_text())
+          assert report["decision"] in ("promoted", "rejected"), report["decision"]
+          cand = report["candidate_metrics"]
+          base = report["incumbent_metrics"]
+          assert cand["episodes"] == 3, cand
+          assert base["episodes"] == 3, base
+          assert report["comparison"]["accepted"] == all(report["comparison"]["checks"].values())
+          assert report["checkpoint_key"], report
+          print("Phase 7 smoke:", report["decision"], "candidate return", cand["mean_return"],
+                "baseline return", base["mean_return"])
+          PY
+      - name: Phase 7 environment dimension check and skills listing
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/motor_learning.py             --model /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml             --db /tmp/chappie-phase7-smoke.sqlite             env-check > /tmp/chappie-phase7-envcheck.json
+          python3 - <<'PY'
+          import json, pathlib
+          r = json.loads(pathlib.Path("/tmp/chappie-phase7-envcheck.json").read_text())
+          assert r["ok"] is True, r
+          for t in r["tasks"]:
+              assert t["obs_dim"] == 4 * t["n_joints"] + 1, t
+              assert t["action_dim"] == t["n_joints"], t
+          print("Phase 7 env-check ok for", [t["task"] for t in r["tasks"]])
+          PY
+      - name: Failed acceptance returns nonzero exit (expected)
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          import pathlib, re
+          scene = pathlib.Path("/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml")
+          text = scene.read_text()
+          def lift(match):
+              values = match.group(1).split()
+              values[2] = "1.5"  # start the robot 0.6 m above the floor
+              return 'qpos="' + " ".join(values) + '"'
+          broken = re.sub(r'qpos="([^"]+)"', lift, text)
+          pathlib.Path("/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing-broken.xml").write_text(broken)
+          PY
+          rc=0
+          tools/robotics/control-rs/target/release/chappie-balance \
+            --scene /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing-broken.xml \
+            --report /tmp/walker-s2-broken-report.json \
+            --scenario model > /tmp/chappie-balance-broken.txt 2>&1 || rc=$?
+          cat /tmp/chappie-balance-broken.txt
+          echo "chappie-balance exit code on a failing scene: ${rc}"
+          test "${rc}" -eq 2
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("/tmp/walker-s2-broken-report.json").read_text())
+          assert report["summary"]["passed"] is False, report["summary"]
+          assert report["scenarios"]["model_validation"]["checks"]["foot_contact_present"] is False
+          print("Failing acceptance returned nonzero exit and reported the failed check")
+          PY
+      - name: Upload joint-control artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-joint-control
+          path: |
+            artifacts/robotics/walker-s2-joint-bench.json
+            artifacts/walker-s2-joint-trajectories.json
+            artifacts/robotics/walker-s2-skill-run.json
+            artifacts/robotics/walker-s2-skill-rejections.json
+          if-no-files-found: error
+      - name: Upload balance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-balance
+          path: |
+            artifacts/robotics/walker-s2-balance-report.json
+            artifacts/robotics/walker-s2-standing-scene.json
+          if-no-files-found: error
+      - name: Upload Phase 7 smoke artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-phase7-smoke
+          path: artifacts/robotics/phase7-smoke-train.json
+          if-no-files-found: error

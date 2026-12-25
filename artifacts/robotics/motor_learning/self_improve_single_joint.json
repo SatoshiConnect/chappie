@@ -1,0 +1,336 @@
+{
+  "skill": "single_joint",
+  "model": "/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml",
+  "git_commit": "80fb6ab5d3eb13863e71fd1c59164afc00b4ad1ef156d045e018ff1ba7ab9e96",
+  "cycles": [
+    {
+      "experiment_id": 1,
+      "incumbent_key": "single_joint:pd-baseline",
+      "candidate_key": "single_joint:ppo-v2-20261225T160749-cycle1",
+      "checkpoint_key": "single_joint:ckpt-20261225T160749-100000-cycle1",
+      "decision": "promoted",
+      "reason": "passed held-out acceptance: candidate_passed_own_criteria, return_improved, success_rate_not_lower, mean_error_not_worse, zero_limit_violations, zero_nonfinite, no_hack_flags",
+      "incumbent_metrics": {
+        "policy_id": "single_joint:pd-baseline",
+        "task": "single_joint",
+        "episodes": 20,
+        "mean_return": 491.0067170069653,
+        "std_return": 60.518525335520025,
+        "success_rate": 1.0,
+        "mean_abs_error": 0.030658784151207347,
+        "final_abs_error": 0.0005551551975320854,
+        "mean_time_in_band_s": 0.6201000000000001,
+        "mean_effort_rms": 0.0014684327344021907,
+        "limit_violations": 0,
+        "nonfinite": 0,
+        "hack_flags": [],
+        "passed_criteria": true,
+        "evaluation_id": 1
+      },
+      "candidate_metrics": {
+        "policy_id": "single_joint:ppo-v2-20261225T160749-cycle1",
+        "task": "single_joint",
+        "episodes": 20,
+        "mean_return": 542.2878354261782,
+        "std_return": 32.80820985561856,
+        "success_rate": 1.0,
+        "mean_abs_error": 0.019406400689286157,
+        "final_abs_error": 0.015223625003742445,
+        "mean_time_in_band_s": 0.7502,
+        "mean_effort_rms": 0.014558519455195887,
+        "limit_violations": 0,
+        "nonfinite": 0,
+        "hack_flags": [],
+        "passed_criteria": true,
+        "evaluation_id": 2,
+        "train_summary": {
+          "status": "completed",
+          "stop_reason": "total_steps",
+          "total_steps": 100000,
+          "iterations": 49,
+          "episodes": 251,
+          "train_mean_return": 448.67887397399085,
+          "train_success_rate": 0.47410358565737054,
+          "wall_time_s": 25.256902933120728,
+          "best_validation": {
+            "iteration": 25,
+            "env_steps": 51200,
+            "success_rate": 1.0,
+            "mean_abs_error": 0.02125688943307043,
+            "mean_return": 527.3977995758967
+          },
+          "config": {
+            "seed": 5,
+            "total_steps": 100000,
+            "rollout_steps": 2048,
+            "workers": 1,
+            "gamma": 0.99,
+            "gae_lambda": 0.95,
+            "clip": 0.2,
+            "lr": 0.0005,
+            "epochs": 6,
+            "minibatch": 256,
+            "ent_coef": 0.0,
+            "vf_coef": 0.5,
+            "max_grad_norm": 0.5,
+            "hidden": [
+              48,
+              48
+            ],
+            "log_std_init": -1.5,
+            "max_seconds": null,
+            "target_kl": 0.03,
+            "anneal_lr": true,
+            "validation_every": 25,
+            "validation_seeds": [
+              8000,
+              8001,
+              8002,
+              8003,
+              8004
+            ]
+          }
+        }
+      },
+      "comparison": {
+        "accepted": true,
+        "checks": {
+          "candidate_passed_own_criteria": true,
+          "return_improved": true,
+          "success_rate_not_lower": true,
+          "mean_error_not_worse": true,
+          "zero_limit_violations": true,
+          "zero_nonfinite": true,
+          "no_hack_flags": true
+        },
+        "failed_checks": [],
+        "return_delta": 51.28111841921287,
+        "success_rate_delta": 0.0,
+        "mean_abs_error_delta": -0.01125238346192119
+      },
+      "train_summary": {
+        "status": "completed",
+        "stop_reason": "total_steps",
+        "total_steps": 100000,
+        "iterations": 49,
+        "episodes": 251,
+        "train_mean_return": 448.67887397399085,
+        "train_success_rate": 0.47410358565737054,
+        "wall_time_s": 25.256902933120728,
+        "best_validation": {
+          "iteration": 25,
+          "env_steps": 51200,
+          "success_rate": 1.0,
+          "mean_abs_error": 0.02125688943307043,
+          "mean_return": 527.3977995758967
+        },
+        "config": {
+          "seed": 5,
+          "total_steps": 100000,
+          "rollout_steps": 2048,
+          "workers": 1,
+          "gamma": 0.99,
+          "gae_lambda": 0.95,
+          "clip": 0.2,
+          "lr": 0.0005,
+          "epochs": 6,
+          "minibatch": 256,
+          "ent_coef": 0.0,
+          "vf_coef": 0.5,
+          "max_grad_norm": 0.5,
+          "hidden": [
+            48,
+            48
+          ],
+          "log_std_init": -1.5,
+          "max_seconds": null,
+          "target_kl": 0.03,
+          "anneal_lr": true,
+          "validation_every": 25,
+          "validation_seeds": [
+            8000,
+            8001,
+            8002,
+            8003,
+            8004
+          ]
+        }
+      }
+    },
+    {
+      "experiment_id": 2,
+      "incumbent_key": "single_joint:ppo-v2-20261225T160749-cycle1",
+      "candidate_key": "single_joint:ppo-v3-20261225T160759-cycle2-weak",
+      "checkpoint_key": "single_joint:ckpt-20261225T160759-30000-cycle2-weak",
+      "decision": "rejected",
+      "reason": "rejected: failed candidate_passed_own_criteria, return_improved, success_rate_not_lower, mean_error_not_worse",
+      "incumbent_metrics": {
+        "policy_id": "single_joint:ppo-v2-20261225T160749-cycle1",
+        "task": "single_joint",
+        "episodes": 20,
+        "mean_return": 542.2878354261782,
+        "std_return": 32.80820985561856,
+        "success_rate": 1.0,
+        "mean_abs_error": 0.019406400689286157,
+        "final_abs_error": 0.015223625003742445,
+        "mean_time_in_band_s": 0.7502,
+        "mean_effort_rms": 0.014558519455195887,
+        "limit_violations": 0,
+        "nonfinite": 0,
+        "hack_flags": [],
+        "passed_criteria": true,
+        "evaluation_id": 3
+      },
+      "candidate_metrics": {
+        "policy_id": "single_joint:ppo-v3-20261225T160759-cycle2-weak",
+        "task": "single_joint",
+        "episodes": 20,
+        "mean_return": 396.3869791570447,
+        "std_return": 43.06043631320101,
+        "success_rate": 0.3,
+        "mean_abs_error": 0.051372664990396145,
+        "final_abs_error": 0.062059960048814776,
+        "mean_time_in_band_s": 0.4770999999999999,
+        "mean_effort_rms": 0.003690489983771447,
+        "limit_violations": 0,
+        "nonfinite": 0,
+        "hack_flags": [],
+        "passed_criteria": false,
+        "evaluation_id": 4,
+        "train_summary": {
+          "status": "completed",
+          "stop_reason": "total_steps",
+          "total_steps": 30000,
+          "iterations": 15,
+          "episodes": 75,
+          "train_mean_return": 195.98647082179824,
+          "train_success_rate": 0.02666666666666667,
+          "wall_time_s": 5.7755210399627686,
+          "best_validation": null,
+          "config": {
+            "seed": 106,
+            "total_steps": 30000,
+            "rollout_steps": 2048,
+            "workers": 1,
+            "gamma": 0.99,
+            "gae_lambda": 0.95,
+            "clip": 0.2,
+            "lr": 0.0005,
+            "epochs": 6,
+            "minibatch": 256,
+            "ent_coef": 0.0,
+            "vf_coef": 0.5,
+            "max_grad_norm": 0.5,
+            "hidden": [
+              48,
+              48
+            ],
+            "log_std_init": -1.5,
+            "max_seconds": null,
+            "target_kl": 0.03,
+            "anneal_lr": true,
+            "validation_every": 25,
+            "validation_seeds": [
+              8000,
+              8001,
+              8002,
+              8003,
+              8004
+            ]
+          }
+        }
+      },
+      "comparison": {
+        "accepted": false,
+        "checks": {
+          "candidate_passed_own_criteria": false,
+          "return_improved": false,
+          "success_rate_not_lower": false,
+          "mean_error_not_worse": false,
+          "zero_limit_violations": true,
+          "zero_nonfinite": true,
+          "no_hack_flags": true
+        },
+        "failed_checks": [
+          "candidate_passed_own_criteria",
+          "return_improved",
+          "success_rate_not_lower",
+          "mean_error_not_worse"
+        ],
+        "return_delta": -145.90085626913344,
+        "success_rate_delta": -0.7,
+        "mean_abs_error_delta": 0.03196626430110999
+      },
+      "train_summary": {
+        "status": "completed",
+        "stop_reason": "total_steps",
+        "total_steps": 30000,
+        "iterations": 15,
+        "episodes": 75,
+        "train_mean_return": 195.98647082179824,
+        "train_success_rate": 0.02666666666666667,
+        "wall_time_s": 5.7755210399627686,
+        "best_validation": null,
+        "config": {
+          "seed": 106,
+          "total_steps": 30000,
+          "rollout_steps": 2048,
+          "workers": 1,
+          "gamma": 0.99,
+          "gae_lambda": 0.95,
+          "clip": 0.2,
+          "lr": 0.0005,
+          "epochs": 6,
+          "minibatch": 256,
+          "ent_coef": 0.0,
+          "vf_coef": 0.5,
+          "max_grad_norm": 0.5,
+          "hidden": [
+            48,
+            48
+          ],
+          "log_std_init": -1.5,
+          "max_seconds": null,
+          "target_kl": 0.03,
+          "anneal_lr": true,
+          "validation_every": 25,
+          "validation_seeds": [
+            8000,
+            8001,
+            8002,
+            8003,
+            8004
+          ]
+        }
+      }
+    }
+  ],
+  "rollback_drill": {
+    "learned_policy": "single_joint:ppo-v2-20261225T160749-cycle1",
+    "rolled_back_to": "single_joint:pd-baseline",
+    "active_after_rollback": "single_joint:pd-baseline",
+    "restored_policy": "single_joint:restored-single_joint:ckpt-20261225T160749-100000-cycle1",
+    "active_after_repromote": "single_joint:restored-single_joint:ckpt-20261225T160749-100000-cycle1",
+    "repromoted_policy": "single_joint:restored-single_joint:ckpt-20261225T160749-100000-cycle1",
+    "decisions": [
+      "promoted",
+      "candidate_registered",
+      "rejected",
+      "rolled_back",
+      "promoted"
+    ]
+  },
+  "started_at": 1798189642.266243,
+  "final_active_policy": "single_joint:restored-single_joint:ckpt-20261225T160749-100000-cycle1",
+  "memory_counts": {
+    "experiments": 2,
+    "skills": 1,
+    "policies": 4,
+    "checkpoints": 2,
+    "evaluations": 4,
+    "episodes": 47,
+    "failure_events": 14,
+    "decisions": 6
+  },
+  "finished_at": 1798189680.870983
+}

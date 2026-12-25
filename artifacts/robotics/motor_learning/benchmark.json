@@ -1,0 +1,45 @@
+{
+  "backend": {
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "system": "Darwin",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "mujoco": "3.12.0",
+    "memory_total_bytes": 17179869184,
+    "torch": {
+      "available": false,
+      "error": "No module named 'torch'"
+    },
+    "jax": {
+      "available": true,
+      "version": "0.10.2",
+      "devices": [
+        "cpu:0"
+      ]
+    },
+    "gymnasium": {
+      "available": false,
+      "error": "No module named 'gymnasium'"
+    },
+    "stable_baselines3": {
+      "available": false,
+      "error": "No module named 'stable_baselines3'"
+    },
+    "cuda_available": false,
+    "selected_backend": "numpy-cpu PPO",
+    "selection_reason": "Policies are small MLPs (a few thousand parameters); MuJoCo stepping dominates wall time. numpy PPO runs on CPU without torch/SB3/CUDA and is deterministic. CUDA is not assumed on macOS; no GPU backend is used."
+  },
+  "raw_mj_step_steps_per_s": 113847.7,
+  "env_steps_per_s": 5201.2,
+  "env_observation_dim": 5,
+  "env_action_dim": 1,
+  "policy_forward_us": 15.7,
+  "policy_param_count": 2689,
+  "ppo_train_steps": 30000,
+  "ppo_train_wall_s": 8.19,
+  "ppo_train_steps_per_s": 3662.0,
+  "ppo_status": "completed"
+}

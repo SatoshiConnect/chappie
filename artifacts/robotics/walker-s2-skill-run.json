@@ -1,0 +1,130 @@
+{
+  "conditions": {
+    "contacts_enabled": false,
+    "gravity_enabled": false,
+    "steps_per_skill": 6000
+  },
+  "emergency_stop_reason": null,
+  "final_state": "idle",
+  "flow": "skill JSON -> SkillGateway -> RobotController -> MuJoCo -> sensor feedback -> telemetry",
+  "format": "chappie.skill_run/v1",
+  "joint_count": 32,
+  "limit_violations": 0,
+  "model": "/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml",
+  "mujoco_version": "3.12.0",
+  "passed": true,
+  "results": [
+    {
+      "error": null,
+      "index": 0,
+      "joints": {
+        "L_elbow_roll_joint": {
+          "measured": -0.0499717193917613,
+          "target": -0.05,
+          "velocity": 0.00014514413334858363
+        }
+      },
+      "motion_completed": true,
+      "motion_state": "holding",
+      "skill": "move_joint",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 1
+    },
+    {
+      "error": null,
+      "index": 1,
+      "joints": {
+        "L_knee_pitch_joint": {
+          "measured": -0.04991094825087813,
+          "target": -0.05,
+          "velocity": -0.00020866351717215267
+        },
+        "R_elbow_roll_joint": {
+          "measured": -0.02998371493743363,
+          "target": -0.03,
+          "velocity": 0.00009494180549794073
+        }
+      },
+      "motion_completed": true,
+      "motion_state": "holding",
+      "skill": "move_joint_group",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 2
+    },
+    {
+      "error": null,
+      "index": 2,
+      "joints": {
+        "R_ankle_pitch_joint": {
+          "measured": 0.05000013162276702,
+          "target": 0.05,
+          "velocity": -1.9421238756807493e-6
+        },
+        "left_R_gripper_joint": {
+          "measured": 0.0100000016590178,
+          "target": 0.01,
+          "velocity": -1.8754735065000746e-8
+        }
+      },
+      "motion_completed": true,
+      "motion_state": "holding",
+      "skill": "interpolate_pose",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 2
+    },
+    {
+      "error": null,
+      "index": 3,
+      "joints": {
+        "L_elbow_roll_joint": {
+          "measured": -0.049999920786107176,
+          "target": -0.05,
+          "velocity": 1.0284818356264106e-7
+        }
+      },
+      "motion_completed": false,
+      "motion_state": "holding",
+      "skill": "hold_position",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 1
+    },
+    {
+      "error": null,
+      "index": 4,
+      "joints": {},
+      "motion_completed": true,
+      "motion_state": "holding",
+      "skill": "return_to_neutral",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 0
+    },
+    {
+      "error": null,
+      "index": 5,
+      "joints": {},
+      "motion_completed": false,
+      "motion_state": "idle",
+      "skill": "reset_simulation",
+      "status": "ok",
+      "steps_run": 6000,
+      "validated_targets": 0
+    }
+  ],
+  "telemetry": {
+    "joint": "L_elbow_roll_joint",
+    "last_sample": {
+      "command": 0.0,
+      "position": 0.0,
+      "target": 0.0,
+      "time_s": 12.000000000000677,
+      "velocity": 0.0
+    },
+    "note": "feedback recorded every control tick; use chappie-joint-bench for step-response metrics",
+    "samples": 6000
+  }
+}

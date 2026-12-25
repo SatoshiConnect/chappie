@@ -1,0 +1,51 @@
+name: Robotics URDF preflight
+
+on:
+  push:
+    paths:
+      - "tools/robotics/**"
+      - "tests/robotics/**"
+      - ".github/workflows/robotics-preflight.yml"
+  pull_request:
+    paths:
+      - "tools/robotics/**"
+      - "tests/robotics/**"
+      - ".github/workflows/robotics-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The repository uses SHA-256 Git objects; checkout's default SHA-1
+      # initialization fails before any tests can execute. Download the
+      # GitHub source archive instead (no git object negotiation).
+      - name: Download repository source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${SOURCE_REF}" \
+            -o /tmp/chappie-source.tar.gz
+          tar -xzf /tmp/chappie-source.tar.gz --strip-components=1
+          test -f tools/robotics/urdf_preflight.py
+          test -f tests/robotics/test_urdf_preflight.py
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install numpy for motor-learning unit tests
+        run: python -m pip install numpy
+      - name: Run robotics regression tests (static + motor-learning fast tests)
+        run: python -m unittest discover -s tests/robotics -v

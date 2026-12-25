@@ -1,0 +1,8 @@
+[
+  {"skill": "move_joint", "joint": "L_elbow_roll_joint", "target": -3.0},
+  {"skill": "move_joint", "joint": "not_a_joint", "target": 0.0},
+  {"skill": "move_joint", "joint": "L_elbow_roll_joint", "target": -0.05, "max_velocity": 5.0},
+  {"skill": "move_joint_group", "targets": {"L_elbow_roll_joint": -0.05, "left_R_gripper_joint": 0.5}},
+  {"skill": "interpolate_pose", "pose": {"L_elbow_roll_joint": -0.1}, "duration_s": 0.01},
+  {"skill": "teleport", "joint": "L_elbow_roll_joint", "target": 0.0}
+]

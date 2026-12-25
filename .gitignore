@@ -1,0 +1,3 @@
+__pycache__/
+*.pyc
+artifacts/walker-s2-joint-trajectories.json

@@ -1,0 +1,1365 @@
+{
+  "acceptance_thresholds": {
+    "disturbance_max_recovery_s": 3.0,
+    "disturbance_peak_tilt_deg": 8.0,
+    "disturbance_recovery_com_speed_mps": 0.03,
+    "disturbance_recovery_tilt_deg": 4.0,
+    "passive_fall_window_s": 8.0,
+    "standing_max_com_error_m": 0.03,
+    "standing_max_tilt_deg": 5.0,
+    "standing_max_tracking_error_rad": 0.15,
+    "standing_min_base_height_m": 0.8,
+    "standing_min_both_contact_fraction": 0.95,
+    "standing_min_support_margin_m": 0.005,
+    "weight_shift_max_tilt_deg": 6.0
+  },
+  "controller_configuration": {
+    "active_control": "posture PD + gravity compensation (MuJoCo qfrc_bias) + LIPM ankle-strategy CoP torque; optional hip strategy disabled (gains 0)",
+    "balance": {
+      "cop_x_max": 0.17,
+      "cop_x_min": -0.075,
+      "cop_y_max": 0.13,
+      "cop_y_min": -0.13,
+      "hip_strategy_kd": 0.0,
+      "hip_strategy_kp": 0.0,
+      "max_ankle_torque_nm": 55.0,
+      "wc_rad_s": 2.0,
+      "zeta": 1.2
+    },
+    "contact_threshold_n": 1.0,
+    "fall_detector": {
+      "allow_body_ground_contact": false,
+      "max_abs_state": 1000.0,
+      "max_com_speed_mps": 2.5,
+      "max_loss_of_contact_s": 0.25,
+      "min_base_height_m": 0.55,
+      "tilt_limit_deg": 25.0
+    },
+    "posture": {
+      "ankle_kd": 0.6,
+      "ankle_kp": 0.0,
+      "arm_kd": 0.1,
+      "arm_kp": 1.0,
+      "gravity_compensation": true,
+      "gripper_kd": 0.1,
+      "gripper_kp": 2.0,
+      "hip_roll_kd": 5.0,
+      "hip_roll_kp": 40.0,
+      "leg_kd": 3.0,
+      "leg_kp": 80.0,
+      "shoulder_kd": 0.4,
+      "shoulder_kp": 5.0,
+      "waist_kd": 3.0,
+      "waist_kp": 80.0
+    }
+  },
+  "mujoco_version": "3.12.0",
+  "phase": "phase5-balance",
+  "scenarios": {
+    "emergency_stop": {
+      "checks": {
+        "estop_checks": {
+          "ctrl_zero_written": true,
+          "estop_latched": true,
+          "no_stepping_after_stop": true,
+          "simulation_time_frozen": true,
+          "stop_recorded": true,
+          "zero_torque_after_stop": true
+        },
+        "estop_cleared_after_reset": true,
+        "recovery_standing_stable": true,
+        "reset_state_matches_keyframe": true,
+        "reset_time_zero": true
+      },
+      "description": "Emergency stop latches, zeroes torque and freezes stepping; reset restores the exact standing keyframe and clears the latch; standing then recovers for 2 s.",
+      "emergency_stop": {
+        "cause": {
+          "detail": "operator emergency stop test",
+          "kind": "emergency_stop"
+        },
+        "reason": "emergency_stop: operator emergency stop test",
+        "time_s": 0.5000000000000003
+      },
+      "passed": true,
+      "recovery_metrics": {
+        "any_contact_fraction": 1.0,
+        "both_contacts_fraction": 0.996,
+        "com_reference": [
+          -0.016364843607032154,
+          -0.0011246864166749157
+        ],
+        "duration_s": 2.0000000000000013,
+        "fall_events": 0,
+        "final_base_height_m": 0.8976618410357624,
+        "final_com": [
+          -0.018251359574060964,
+          0.01876172624768588,
+          0.8662701202398776
+        ],
+        "final_com_error_m": 0.019975694009247945,
+        "final_left_contact": true,
+        "final_pitch_deg": -2.4467498921230972,
+        "final_right_contact": true,
+        "final_roll_deg": -2.2462208780773043,
+        "final_state_finite": true,
+        "final_support_margin_m": 0.06550609312314472,
+        "left_contact_fraction": 1.0,
+        "max_com_error_m": 0.019981059839815112,
+        "max_com_speed_mps": 0.08061971521481467,
+        "max_control_effort_nm": 3.9146361581179274,
+        "max_pitch_deg": 2.5090172350116324,
+        "max_roll_deg": 2.598762203089008,
+        "max_tilt_deg": 2.598762203089008,
+        "max_tracking_error_rad": 0.048161465100932756,
+        "mean_total_abs_torque_nm": 29.09281931691551,
+        "min_base_height_m": 0.8961753774956359,
+        "min_support_margin_m": 0.06492440508396025,
+        "nonfinite_samples": 0,
+        "right_contact_fraction": 0.996,
+        "rms_com_error_m": 0.014951700148943906,
+        "rms_control_effort_nm": 3.2430509645738654,
+        "rms_tilt_deg": 2.240184165327334,
+        "rms_tracking_error_rad": 0.017592896505762887,
+        "samples": 1000,
+        "worst_tracking_joint": "R_ankle_pitch_joint",
+        "zmp_cop_error_max_m": 0.17752347254717915,
+        "zmp_cop_error_mean_m": 0.0646651204264239,
+        "zmp_cop_samples": 1000
+      },
+      "reset_base_diff_m": 0.0,
+      "reset_com_diff_m": 0.0,
+      "time_at_estop_s": 0.5000000000000003
+    },
+    "model_validation": {
+      "assumptions": [
+        "Scene derived from the upstream Walker S2 URDF with motor actuators; URDF effort limits are used where nonzero, 20 N*m software fallback for zero-effort gripper joints.",
+        "Standing height is computed from the URDF leg chain and the foot sole meshes; the lowest foot sole touches z = 0 at the keyframe.",
+        "Four self-collision pairs that overlap in the zero pose are excluded (see docs/robotics/phase5-balance.md).",
+        "Sensor noise, actuator dynamics (bandwidth, backlash, delay) and compliance are not modelled; MuJoCo is the only physics authority.",
+        "Foot contact is checked after a 10 ms zero-torque settle from the keyframe: the soles touch z = 0 with zero penetration, so a MuJoCo version may emit no contact point at the exact keyframe.",
+        "Contact friction and solver settings are the MuJoCo defaults with elliptic cone, impratio 10, implicitfast 2 ms timestep; this is not a validated contact model of the physical robot."
+      ],
+      "base_position_m": [
+        0.0,
+        0.0,
+        0.9040313307642937
+      ],
+      "base_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "checks": {
+        "actuators_present": true,
+        "all_joints_limited": true,
+        "com_inside_support": true,
+        "configured_timestep": true,
+        "earth_gravity": true,
+        "floor_present": true,
+        "foot_contact_present": true,
+        "free_base_present": true,
+        "initial_state_finite": true,
+        "keyframe_present": true,
+        "positive_mass": true,
+        "steady_lower_timestep": true,
+        "support_polygon_valid": true
+      },
+      "com_position_m": [
+        -0.016364843607032154,
+        -0.0011246864166749157,
+        0.8734864823706027
+      ],
+      "foot_contacts_after_settle": {
+        "cop_world": [
+          0.026799426368289542,
+          0.06258194919594175
+        ],
+        "left": {
+          "active": true,
+          "contact_count": 2,
+          "cop": [
+            0.020475703961500672,
+            0.10484416381912609
+          ],
+          "normal_force_n": 91.86940649085648
+        },
+        "non_foot_ground_contacts": 0,
+        "right": {
+          "active": true,
+          "contact_count": 1,
+          "cop": [
+            0.057846557274716603,
+            -0.14490984525614978
+          ],
+          "normal_force_n": 18.71208731253038
+        },
+        "time_s": 0.01,
+        "total_contacts": 3,
+        "vertical_force_n": 110.58149380338685
+      },
+      "foot_support_polygon_xy": [
+        [
+          -0.08195817651359781,
+          -0.16562422741516938
+        ],
+        [
+          -0.07753972505641764,
+          -0.16572194449756916
+        ],
+        [
+          0.1826180229597011,
+          -0.1664921769284599
+        ],
+        [
+          0.1829849830685445,
+          -0.04533973091785248
+        ],
+        [
+          0.18275565544076858,
+          0.16500333685041288
+        ],
+        [
+          -0.07694483436117563,
+          0.16550621840916763
+        ],
+        [
+          -0.08114591481741275,
+          0.16530294632083986
+        ]
+      ],
+      "gravity_mps2": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "initial_foot_contacts": {
+        "cop_world": [
+          0.008225170062830148,
+          0.1427610429911746
+        ],
+        "left": {
+          "active": true,
+          "contact_count": 1,
+          "cop": [
+            0.008225170062830148,
+            0.1427610429911746
+          ],
+          "normal_force_n": 25.627849067896147
+        },
+        "non_foot_ground_contacts": 0,
+        "right": {
+          "active": false,
+          "contact_count": 0,
+          "cop": null,
+          "normal_force_n": 0.0
+        },
+        "time_s": 0.0,
+        "total_contacts": 1,
+        "vertical_force_n": 25.627849067896147
+      },
+      "joint_limits": [
+        {
+          "joint": "L_hip_roll_joint",
+          "lower_rad": -0.4363,
+          "torque_limit_nm": 220.0,
+          "upper_rad": 0.7853
+        },
+        {
+          "joint": "L_hip_yaw_joint",
+          "lower_rad": -0.7853,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 1.0471
+        },
+        {
+          "joint": "L_hip_pitch_joint",
+          "lower_rad": -0.349,
+          "torque_limit_nm": 200.0,
+          "upper_rad": 1.9198
+        },
+        {
+          "joint": "L_knee_pitch_joint",
+          "lower_rad": -2.2689,
+          "torque_limit_nm": 250.0,
+          "upper_rad": 0.0872
+        },
+        {
+          "joint": "L_ankle_pitch_joint",
+          "lower_rad": -0.5235,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 1.0471
+        },
+        {
+          "joint": "L_ankle_roll_joint",
+          "lower_rad": -0.5235,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 0.5235
+        },
+        {
+          "joint": "R_hip_roll_joint",
+          "lower_rad": -0.7853,
+          "torque_limit_nm": 220.0,
+          "upper_rad": 0.4363
+        },
+        {
+          "joint": "R_hip_yaw_joint",
+          "lower_rad": -1.0471,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 0.7853
+        },
+        {
+          "joint": "R_hip_pitch_joint",
+          "lower_rad": -0.349,
+          "torque_limit_nm": 200.0,
+          "upper_rad": 1.9198
+        },
+        {
+          "joint": "R_knee_pitch_joint",
+          "lower_rad": -2.2689,
+          "torque_limit_nm": 250.0,
+          "upper_rad": 0.0872
+        },
+        {
+          "joint": "R_ankle_pitch_joint",
+          "lower_rad": -0.5235,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 1.0471
+        },
+        {
+          "joint": "R_ankle_roll_joint",
+          "lower_rad": -0.5235,
+          "torque_limit_nm": 60.0,
+          "upper_rad": 0.5235
+        },
+        {
+          "joint": "waist_yaw_joint",
+          "lower_rad": -2.8274,
+          "torque_limit_nm": 250.0,
+          "upper_rad": 2.8274
+        },
+        {
+          "joint": "waist_pitch_joint",
+          "lower_rad": -1.5707,
+          "torque_limit_nm": 250.0,
+          "upper_rad": 0.6108
+        },
+        {
+          "joint": "L_shoulder_pitch_joint",
+          "lower_rad": -2.8623,
+          "torque_limit_nm": 80.0,
+          "upper_rad": 2.8623
+        },
+        {
+          "joint": "L_shoulder_roll_joint",
+          "lower_rad": -1.885,
+          "torque_limit_nm": 80.0,
+          "upper_rad": 0.1222
+        },
+        {
+          "joint": "L_shoulder_yaw_joint",
+          "lower_rad": -1.4322,
+          "torque_limit_nm": 45.0,
+          "upper_rad": 4.3322
+        },
+        {
+          "joint": "L_elbow_roll_joint",
+          "lower_rad": -2.6529,
+          "torque_limit_nm": 45.0,
+          "upper_rad": 0.0349
+        },
+        {
+          "joint": "L_elbow_yaw_joint",
+          "lower_rad": -4.5029,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 1.3615
+        },
+        {
+          "joint": "L_wrist_pitch_joint",
+          "lower_rad": -1.658,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 1.658
+        },
+        {
+          "joint": "L_wrist_roll_joint",
+          "lower_rad": -2.0245,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 2.0245
+        },
+        {
+          "joint": "left_R_gripper_joint",
+          "lower_rad": -0.0215,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 0.0215
+        },
+        {
+          "joint": "left_L_gripper_joint",
+          "lower_rad": -0.0215,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 0.0215
+        },
+        {
+          "joint": "R_shoulder_pitch_joint",
+          "lower_rad": -2.8623,
+          "torque_limit_nm": 80.0,
+          "upper_rad": 2.8623
+        },
+        {
+          "joint": "R_shoulder_roll_joint",
+          "lower_rad": -1.885,
+          "torque_limit_nm": 80.0,
+          "upper_rad": 0.1222
+        },
+        {
+          "joint": "R_shoulder_yaw_joint",
+          "lower_rad": -4.3322,
+          "torque_limit_nm": 45.0,
+          "upper_rad": 1.4322
+        },
+        {
+          "joint": "R_elbow_roll_joint",
+          "lower_rad": -2.6529,
+          "torque_limit_nm": 45.0,
+          "upper_rad": 0.0349
+        },
+        {
+          "joint": "R_elbow_yaw_joint",
+          "lower_rad": -1.3615,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 4.5029
+        },
+        {
+          "joint": "R_wrist_pitch_joint",
+          "lower_rad": -1.658,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 1.658
+        },
+        {
+          "joint": "R_wrist_roll_joint",
+          "lower_rad": -2.0245,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 2.0245
+        },
+        {
+          "joint": "right_R_gripper_joint",
+          "lower_rad": -0.0215,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 0.0215
+        },
+        {
+          "joint": "right_L_gripper_joint",
+          "lower_rad": -0.0215,
+          "torque_limit_nm": 20.0,
+          "upper_rad": 0.0215
+        }
+      ],
+      "keyframe": "stand",
+      "mujoco_version": "3.12.0",
+      "nbody": 34,
+      "njnt": 33,
+      "nq": 39,
+      "nu": 32,
+      "nv": 38,
+      "passed": true,
+      "settle_time_s": 0.01,
+      "support_margin_m": 0.06518937194268411,
+      "support_polygon_area_m2": 0.087610139516904,
+      "timestep_s": 0.002,
+      "total_mass_kg": 20.892688399999994,
+      "weight_n": 204.95727320399996
+    },
+    "reset_and_recovery": {
+      "checks": {
+        "fall_before_reset": true,
+        "reset_restores_keyframe": true,
+        "standing_after_reset": true
+      },
+      "description": "Passive fall triggers the supervisor; reset restores the exact standing keyframe; the standing controller then holds 3 s.",
+      "fall_stop": {
+        "cause": {
+          "event": {
+            "base_height_m": 0.8608619805495764,
+            "com_speed_mps": 0.8287356340031937,
+            "detail": "base tilt 25.01 deg exceeds 25.00 deg",
+            "non_foot_ground_contacts": 0,
+            "pitch_deg": -25.01044003413387,
+            "reason": "excessive_tilt",
+            "reason_text": "excessive_tilt",
+            "roll_deg": -0.8654384006591762,
+            "time_s": 0.21800000000000017
+          },
+          "kind": "fall"
+        },
+        "reason": "excessive_tilt",
+        "time_s": 0.21800000000000017
+      },
+      "passed": true,
+      "recovery_metrics": {
+        "any_contact_fraction": 1.0,
+        "both_contacts_fraction": 0.9973333333333333,
+        "com_reference": [
+          -0.016364843607032154,
+          -0.0011246864166749157
+        ],
+        "duration_s": 2.999999999999891,
+        "fall_events": 0,
+        "final_base_height_m": 0.9016923667543398,
+        "final_com": [
+          -0.018823586213212725,
+          0.010175659581437997,
+          0.8703619279130589
+        ],
+        "final_com_error_m": 0.011564741020901164,
+        "final_left_contact": true,
+        "final_pitch_deg": -2.4597246582223313,
+        "final_right_contact": true,
+        "final_roll_deg": 0.3610634952275791,
+        "final_state_finite": true,
+        "final_support_margin_m": 0.06548779592315655,
+        "left_contact_fraction": 1.0,
+        "max_com_error_m": 0.020302974507136595,
+        "max_com_speed_mps": 0.08592766120673981,
+        "max_control_effort_nm": 5.162480244929049,
+        "max_pitch_deg": 2.674069825413986,
+        "max_roll_deg": 2.598762203089008,
+        "max_tilt_deg": 2.674069825413986,
+        "max_tracking_error_rad": 0.055251641977156395,
+        "mean_total_abs_torque_nm": 29.363856694462427,
+        "min_base_height_m": 0.8961753774956359,
+        "min_support_margin_m": 0.06492440508396025,
+        "nonfinite_samples": 0,
+        "right_contact_fraction": 0.9973333333333333,
+        "rms_com_error_m": 0.016262277514460417,
+        "rms_control_effort_nm": 3.3415895309831725,
+        "rms_tilt_deg": 2.3298984936744995,
+        "rms_tracking_error_rad": 0.018217883485176927,
+        "samples": 1500,
+        "worst_tracking_joint": "L_ankle_pitch_joint",
+        "zmp_cop_error_max_m": 0.17752347254717915,
+        "zmp_cop_error_mean_m": 0.060026006769983584,
+        "zmp_cop_samples": 1500
+      },
+      "reset_state_diff_m": 0.0
+    },
+    "test_a_passive_gravity": {
+      "active_control": false,
+      "checks": {
+        "fall_detected": true,
+        "fall_within_window": true,
+        "state_finite": true
+      },
+      "description": "Robot released from the standing keyframe with zero actuator torque (no active stabilization).",
+      "fall_detected": true,
+      "fall_reason": "excessive_tilt",
+      "fall_time_s": 0.21800000000000017,
+      "metrics": {
+        "any_contact_fraction": 1.0,
+        "both_contacts_fraction": 0.8440366972477065,
+        "com_reference": [
+          -0.016364843607032154,
+          -0.0011246864166749157
+        ],
+        "duration_s": 0.21800000000000017,
+        "fall_events": 1,
+        "final_base_height_m": 0.8608619805495764,
+        "final_com": [
+          -0.015259016728573866,
+          0.0015321736181949583,
+          0.8197896371462737
+        ],
+        "final_com_error_m": 0.0028778044287285313,
+        "final_left_contact": true,
+        "final_pitch_deg": -25.01044003413387,
+        "final_right_contact": true,
+        "final_roll_deg": -0.8654384006591762,
+        "final_state_finite": true,
+        "final_support_margin_m": 0.06778887215652446,
+        "left_contact_fraction": 0.8990825688073395,
+        "max_com_error_m": 0.0028778044287285313,
+        "max_com_speed_mps": 0.8287356340031937,
+        "max_control_effort_nm": 0.0,
+        "max_pitch_deg": 25.01044003413387,
+        "max_roll_deg": 0.8654384006591762,
+        "max_tilt_deg": 25.01044003413387,
+        "max_tracking_error_rad": 0.6849978335732875,
+        "mean_total_abs_torque_nm": 0.0,
+        "min_base_height_m": 0.8608619805495764,
+        "min_support_margin_m": 0.06518413000222988,
+        "nonfinite_samples": 0,
+        "right_contact_fraction": 0.944954128440367,
+        "rms_com_error_m": 0.0010486686551219575,
+        "rms_control_effort_nm": 0.0,
+        "rms_tilt_deg": 12.418001702048937,
+        "rms_tracking_error_rad": 0.14928305242735956,
+        "samples": 109,
+        "worst_tracking_joint": "R_wrist_roll_joint",
+        "zmp_cop_error_max_m": 0.21577498760008093,
+        "zmp_cop_error_mean_m": 0.0927217236565675,
+        "zmp_cop_samples": 109
+      },
+      "passed": true,
+      "steps": 109,
+      "stop_event": {
+        "cause": {
+          "event": {
+            "base_height_m": 0.8608619805495764,
+            "com_speed_mps": 0.8287356340031937,
+            "detail": "base tilt 25.01 deg exceeds 25.00 deg",
+            "non_foot_ground_contacts": 0,
+            "pitch_deg": -25.01044003413387,
+            "reason": "excessive_tilt",
+            "reason_text": "excessive_tilt",
+            "roll_deg": -0.8654384006591762,
+            "time_s": 0.21800000000000017
+          },
+          "kind": "fall"
+        },
+        "reason": "excessive_tilt",
+        "time_s": 0.21800000000000017
+      }
+    },
+    "test_b_supported_standing": {
+      "checks": {
+        "base_height_ok": true,
+        "both_feet_in_contact": true,
+        "com_inside_support": true,
+        "final_com_error_within_limit": true,
+        "foot_contact_held": true,
+        "full_duration_reached": true,
+        "joint_tracking_within_limit": true,
+        "max_tilt_within_limit": true,
+        "no_fall_events": true,
+        "no_fall_or_stop": true,
+        "state_finite": true,
+        "support_margin_positive_all_run": true
+      },
+      "description": "Initial standing configuration held by the standing controller for 4 s (Test B).",
+      "metrics": {
+        "any_contact_fraction": 1.0,
+        "both_contacts_fraction": 0.998,
+        "com_reference": [
+          -0.016364843607032154,
+          -0.0011246864166749157
+        ],
+        "duration_s": 3.999999999999781,
+        "fall_events": 0,
+        "final_base_height_m": 0.9018117839089893,
+        "final_com": [
+          -0.017530831608429217,
+          0.00024361222895746902,
+          0.8705263174392401
+        ],
+        "final_com_error_m": 0.001797712213631908,
+        "final_left_contact": true,
+        "final_pitch_deg": -2.285772237852611,
+        "final_right_contact": true,
+        "final_roll_deg": 0.3969432219893682,
+        "final_state_finite": true,
+        "final_support_margin_m": 0.06691270045635403,
+        "left_contact_fraction": 1.0,
+        "max_com_error_m": 0.020302974507136595,
+        "max_com_speed_mps": 0.08592766120673981,
+        "max_control_effort_nm": 5.162480244929049,
+        "max_pitch_deg": 2.674069825413986,
+        "max_roll_deg": 2.598762203089008,
+        "max_tilt_deg": 2.674069825413986,
+        "max_tracking_error_rad": 0.05724645226593727,
+        "mean_total_abs_torque_nm": 27.754685097247183,
+        "min_base_height_m": 0.8961753774956359,
+        "min_support_margin_m": 0.06492440508396025,
+        "nonfinite_samples": 0,
+        "right_contact_fraction": 0.998,
+        "rms_com_error_m": 0.014390050248933098,
+        "rms_control_effort_nm": 3.3685743162769715,
+        "rms_tilt_deg": 2.3402633078745168,
+        "rms_tracking_error_rad": 0.01817996724519703,
+        "samples": 2000,
+        "worst_tracking_joint": "L_ankle_pitch_joint",
+        "zmp_cop_error_max_m": 0.17752347254717915,
+        "zmp_cop_error_mean_m": 0.05405736496077575,
+        "zmp_cop_samples": 2000
+      },
+      "passed": true,
+      "standing_duration_s": 3.999999999999781,
+      "steps": 2000,
+      "stop_event": null,
+      "stopped": false,
+      "target_duration_s": 4.0
+    },
+    "test_c_independent_standing": {
+      "checks": {
+        "base_height_ok": true,
+        "both_feet_in_contact": true,
+        "com_inside_support": true,
+        "final_com_error_within_limit": true,
+        "foot_contact_held": true,
+        "full_duration_reached": true,
+        "joint_tracking_within_limit": true,
+        "max_tilt_within_limit": true,
+        "no_fall_events": true,
+        "no_fall_or_stop": true,
+        "state_finite": true,
+        "support_margin_positive_all_run": true
+      },
+      "description": "Independent standing for 10 s under gravity with no external support, no hand or fixture contact, and no artificial stabilization forces (Test C).",
+      "metrics": {
+        "any_contact_fraction": 1.0,
+        "both_contacts_fraction": 0.9992,
+        "com_reference": [
+          -0.016364843607032154,
+          -0.0011246864166749157
+        ],
+        "duration_s": 10.000000000000009,
+        "fall_events": 0,
+        "final_base_height_m": 0.9014783402757053,
+        "final_com": [
+          -0.02252144046898396,
+          0.0018484433072219167,
+          0.8698847745436527
+        ],
+        "final_com_error_m": 0.00683689880543172,
+        "final_left_contact": true,
+        "final_pitch_deg": -3.1063629526131966,
+        "final_right_contact": true,
+        "final_roll_deg": 0.4267140608282935,
+        "final_state_finite": true,
+        "final_support_margin_m": 0.06425440852619986,
+        "left_contact_fraction": 1.0,
+        "max_com_error_m": 0.020302974507136595,
+        "max_com_speed_mps": 0.10050193394401725,
+        "max_control_effort_nm": 5.544605301122317,
+        "max_pitch_deg": 3.107748682948588,
+        "max_roll_deg": 2.6311142863851003,
+        "max_tilt_deg": 3.107748682948588,
+        "max_tracking_error_rad": 0.06936760220650386,
+        "mean_total_abs_torque_nm": 27.202976337726543,
+        "min_base_height_m": 0.8961753774956359,
+        "min_support_margin_m": 0.06425440852619986,
+        "nonfinite_samples": 0,
+        "right_contact_fraction": 0.9992,
+        "rms_com_error_m": 0.010712788128054825,
+        "rms_control_effort_nm": 3.812380065783019,
+        "rms_tilt_deg": 2.6277169730430012,
+        "rms_tracking_error_rad": 0.019267110971387894,
+        "samples": 5000,
+        "worst_tracking_joint": "L_ankle_pitch_joint",
+        "zmp_cop_error_max_m": 0.18019130132547112,
+        "zmp_cop_error_mean_m": 0.041452726520452544,
+        "zmp_cop_samples": 5000
+      },
+      "passed": true,
+      "standing_duration_s": 10.000000000000009,
+      "steps": 5000,
+      "stop_event": null,
+      "stopped": false,
+      "target_duration_s": 10.0
+    },
+    "test_d_weight_shift": {
+      "achieved_backward_dx_m": -0.012637850525308445,
+      "achieved_forward_dx_m": 0.04521517021132625,
+      "achieved_lateral_dy_m": 0.03368739872436433,
+      "baseline_com_xy": [
+        -0.020579895613460266,
+        0.002522612466222669
+      ],
+      "checks": {
+        "all_targets_stable": true,
+        "backward_shift_demonstrated": true,
+        "forward_shift_demonstrated": true,
+        "lateral_shift_demonstrated": true
+      },
+      "description": "COM reference shifted inside the support polygon (1 s hold at home, then 5 s at the shifted reference).",
+      "passed": true,
+      "results": [
+        {
+          "achieved_com_xy": [
+            -0.020579895613460266,
+            0.002522612466222669
+          ],
+          "both_feet_in_contact": true,
+          "error_to_target_m": 0.005573997897208037,
+          "final_support_margin_m": 0.06580391934940398,
+          "max_tilt_deg": 2.839769231567499,
+          "name": "baseline",
+          "offset_m": [
+            0.0,
+            0.0
+          ],
+          "passed": true,
+          "stop_event": null,
+          "stopped": false,
+          "support_polygon_xy": [
+            [
+              -0.08879253057257305,
+              -0.16132284293574817
+            ],
+            [
+              -0.08547775734287091,
+              -0.16270590909555258
+            ],
+            [
+              0.17235100651634294,
+              -0.19875292825084534
+            ],
+            [
+              0.18919430145217717,
+              -0.07878562240995862
+            ],
+            [
+              0.18974294022910598,
+              0.13448014929173366
+            ],
+            [
+              0.18700221162165515,
+              0.13501406753862297
+            ],
+            [
+              -0.07098313242608355,
+              0.16681997865381715
+            ],
+            [
+              -0.08573509795235672,
+              0.04726171891823318
+            ]
+          ],
+          "target_com_xy": [
+            -0.016364843607032154,
+            -0.0011246864166749157
+          ],
+          "target_support_margin_m": 0.07007197497868065
+        },
+        {
+          "achieved_com_xy": [
+            0.02463527459786598,
+            0.009753828053823192
+          ],
+          "both_feet_in_contact": true,
+          "error_to_target_m": 0.010924390761438616,
+          "final_support_margin_m": 0.11096079205991219,
+          "max_tilt_deg": 2.7692039577333665,
+          "name": "forward",
+          "offset_m": [
+            0.04,
+            0.0
+          ],
+          "passed": true,
+          "stop_event": null,
+          "stopped": false,
+          "support_polygon_xy": [
+            [
+              -0.08648261377906914,
+              0.034410895755692505
+            ],
+            [
+              -0.08523617874255211,
+              -0.16398889629131352
+            ],
+            [
+              0.17453012510889748,
+              -0.17809880454391902
+            ],
+            [
+              0.17903140336880696,
+              -0.17753505344117082
+            ],
+            [
+              0.18552250844040796,
+              -0.05656317463910059
+            ],
+            [
+              0.1836531331913256,
+              0.14209029140109075
+            ],
+            [
+              -0.07556148765109659,
+              0.15508194383099844
+            ],
+            [
+              -0.0805190390105606,
+              0.1547244801205682
+            ]
+          ],
+          "target_com_xy": [
+            0.023635156392967847,
+            -0.0011246864166749157
+          ],
+          "target_support_margin_m": 0.1098923513119946
+        },
+        {
+          "achieved_com_xy": [
+            -0.03321774613876871,
+            -0.0021090978311441564
+          ],
+          "both_feet_in_contact": true,
+          "error_to_target_m": 0.0020981691125962865,
+          "final_support_margin_m": 0.05114788100541249,
+          "max_tilt_deg": 4.072186019356391,
+          "name": "backward",
+          "offset_m": [
+            -0.015,
+            0.0
+          ],
+          "passed": true,
+          "stop_event": null,
+          "stopped": false,
+          "support_polygon_xy": [
+            [
+              -0.08461726646762995,
+              0.04677232621393815
+            ],
+            [
+              -0.08353375923126177,
+              -0.16426639524338715
+            ],
+            [
+              -0.08032422540669171,
+              -0.1655089720228764
+            ],
+            [
+              0.17894422905321086,
+              -0.18935779477172338
+            ],
+            [
+              0.19010952725027705,
+              -0.06873016488321637
+            ],
+            [
+              0.18554475629259914,
+              0.14874099284081405
+            ],
+            [
+              0.18297693923584613,
+              0.1492168293318407
+            ],
+            [
+              -0.0763804607056102,
+              0.1669547469672235
+            ]
+          ],
+          "target_com_xy": [
+            -0.03136484360703215,
+            -0.0011246864166749157
+          ],
+          "target_support_margin_m": 0.05300581317895914
+        },
+        {
+          "achieved_com_xy": [
+            -0.030180329629506772,
+            0.036210011190587005
+          ],
+          "both_feet_in_contact": true,
+          "error_to_target_m": 0.04484635639938849,
+          "final_support_margin_m": 0.056444592627373974,
+          "max_tilt_deg": 4.27216220355442,
+          "name": "lateral_left",
+          "offset_m": [
+            0.0,
+            0.08
+          ],
+          "passed": true,
+          "stop_event": null,
+          "stopped": false,
+          "support_polygon_xy": [
+            [
+              -0.10149417448795445,
+              -0.15594665950652734
+            ],
+            [
+              0.15244273813272885,
+              -0.213837306295522
+            ],
+            [
+              0.15532137982617034,
+              -0.21329460100466707
+            ],
+            [
+              0.18217898039344652,
+              -0.09517143926272117
+            ],
+            [
+              0.1963960732032069,
+              0.10844627146273446
+            ],
+            [
+              -0.05734671050646167,
+              0.1651483335148689
+            ],
+            [
+              -0.05967406105100673,
+              0.1651476153160012
+            ],
+            [
+              -0.08591995550109169,
+              0.04757907760171684
+            ]
+          ],
+          "target_com_xy": [
+            -0.016364843607032154,
+            0.07887531358332509
+          ],
+          "target_support_margin_m": 0.061065448397873645
+        }
+      ]
+    },
+    "test_e_disturbance": {
+      "all_recovered": true,
+      "description": "0.1 s horizontal force pulse applied to the floating base after 3 s of standing; recovery = first sample (>= 0.15 s after pulse start) with tilt <= 4 deg and COM speed <= 0.03 m/s.",
+      "passed": true,
+      "recovery_definition": {
+        "com_speed_limit_mps": 0.03,
+        "min_settle_after_pulse_s": 0.15,
+        "tilt_limit_deg": 4.0
+      },
+      "results": [
+        {
+          "both_feet_in_contact": true,
+          "dof": 0,
+          "final_com_error_m": 0.020381794178110958,
+          "final_com_xy": [
+            -0.01798396682964785,
+            0.019192694662314186
+          ],
+          "final_support_margin_m": 0.06972127882653278,
+          "final_tilt_deg": 2.7152521475089824,
+          "force_n": 60.0,
+          "metrics": {
+            "any_contact_fraction": 1.0,
+            "both_contacts_fraction": 0.9986885245901639,
+            "com_reference": [
+              -0.016364843607032154,
+              -0.0011246864166749157
+            ],
+            "duration_s": 6.09999999999955,
+            "fall_events": 0,
+            "final_base_height_m": 0.9020653652139164,
+            "final_com": [
+              -0.01798396682964785,
+              0.019192694662314186,
+              0.8707682792753026
+            ],
+            "final_com_error_m": 0.020381794178110958,
+            "final_left_contact": true,
+            "final_pitch_deg": -2.7152521475089824,
+            "final_right_contact": true,
+            "final_roll_deg": -0.8751059058008536,
+            "final_state_finite": true,
+            "final_support_margin_m": 0.06972127882653278,
+            "left_contact_fraction": 1.0,
+            "max_com_error_m": 0.04579128756501288,
+            "max_com_speed_mps": 0.2114861376985159,
+            "max_control_effort_nm": 8.076949943607053,
+            "max_pitch_deg": 5.2599639842890245,
+            "max_roll_deg": 2.9221720448831023,
+            "max_tilt_deg": 5.2599639842890245,
+            "max_tracking_error_rad": 0.072397673707159,
+            "mean_total_abs_torque_nm": 27.58519021813991,
+            "min_base_height_m": 0.8961753774956359,
+            "min_support_margin_m": 0.06492440508396025,
+            "nonfinite_samples": 0,
+            "right_contact_fraction": 0.9986885245901639,
+            "rms_com_error_m": 0.023463067523351457,
+            "rms_control_effort_nm": 3.584634422150354,
+            "rms_tilt_deg": 2.475045679775067,
+            "rms_tracking_error_rad": 0.01925946865123421,
+            "samples": 3050,
+            "worst_tracking_joint": "L_ankle_pitch_joint",
+            "zmp_cop_error_max_m": 0.2950022079273418,
+            "zmp_cop_error_mean_m": 0.053733761473996534,
+            "zmp_cop_samples": 3050
+          },
+          "name": "push_x_positive",
+          "passed": true,
+          "peak_post_tilt_deg": 5.2599639842890245,
+          "pulse_duration_s": 0.1,
+          "pulse_start_time_s": 2.999999999999891,
+          "recovery_time_s": 0.6259999999999311,
+          "stop_event": null,
+          "stopped": false
+        },
+        {
+          "both_feet_in_contact": true,
+          "dof": 0,
+          "final_com_error_m": 0.003968871033091599,
+          "final_com_xy": [
+            -0.020330988480947308,
+            -0.0012717650229714251
+          ],
+          "final_support_margin_m": 0.06324982392942023,
+          "final_tilt_deg": 2.6518070395826663,
+          "force_n": -30.0,
+          "metrics": {
+            "any_contact_fraction": 1.0,
+            "both_contacts_fraction": 0.9986885245901639,
+            "com_reference": [
+              -0.016364843607032154,
+              -0.0011246864166749157
+            ],
+            "duration_s": 6.09999999999955,
+            "fall_events": 0,
+            "final_base_height_m": 0.9017085020603922,
+            "final_com": [
+              -0.020330988480947308,
+              -0.0012717650229714251,
+              0.8702443102930522
+            ],
+            "final_com_error_m": 0.003968871033091599,
+            "final_left_contact": true,
+            "final_pitch_deg": -2.6518070395826663,
+            "final_right_contact": true,
+            "final_roll_deg": 0.4500380711119666,
+            "final_state_finite": true,
+            "final_support_margin_m": 0.06324982392942023,
+            "left_contact_fraction": 1.0,
+            "max_com_error_m": 0.024868247971359125,
+            "max_com_speed_mps": 0.11213974639440685,
+            "max_control_effort_nm": 7.341501102147762,
+            "max_pitch_deg": 6.1926903663317,
+            "max_roll_deg": 2.598762203089008,
+            "max_tilt_deg": 6.1926903663317,
+            "max_tracking_error_rad": 0.11466518076194998,
+            "mean_total_abs_torque_nm": 30.084537605541417,
+            "min_base_height_m": 0.8961753774956359,
+            "min_support_margin_m": 0.042178824047715155,
+            "nonfinite_samples": 0,
+            "right_contact_fraction": 0.9986885245901639,
+            "rms_com_error_m": 0.015481275298082792,
+            "rms_control_effort_nm": 4.1984617323205295,
+            "rms_tilt_deg": 3.182926993010199,
+            "rms_tracking_error_rad": 0.020155079124188048,
+            "samples": 3050,
+            "worst_tracking_joint": "L_ankle_pitch_joint",
+            "zmp_cop_error_max_m": 0.17752347254717915,
+            "zmp_cop_error_mean_m": 0.04647172539236756,
+            "zmp_cop_samples": 3050
+          },
+          "name": "push_x_negative",
+          "passed": true,
+          "peak_post_tilt_deg": 6.1926903663317,
+          "pulse_duration_s": 0.1,
+          "pulse_start_time_s": 2.999999999999891,
+          "recovery_time_s": 1.2339999999998645,
+          "stop_event": null,
+          "stopped": false
+        },
+        {
+          "both_feet_in_contact": true,
+          "dof": 1,
+          "final_com_error_m": 0.007416535661001801,
+          "final_com_xy": [
+            -0.02323890227060891,
+            0.0016596121845201476
+          ],
+          "final_support_margin_m": 0.06262495634370027,
+          "final_tilt_deg": 3.212287011195191,
+          "force_n": 30.0,
+          "metrics": {
+            "any_contact_fraction": 1.0,
+            "both_contacts_fraction": 0.9986885245901639,
+            "com_reference": [
+              -0.016364843607032154,
+              -0.0011246864166749157
+            ],
+            "duration_s": 6.09999999999955,
+            "fall_events": 0,
+            "final_base_height_m": 0.9014242168967238,
+            "final_com": [
+              -0.02323890227060891,
+              0.0016596121845201476,
+              0.8698032332729424
+            ],
+            "final_com_error_m": 0.007416535661001801,
+            "final_left_contact": true,
+            "final_pitch_deg": -3.212287011195191,
+            "final_right_contact": true,
+            "final_roll_deg": 0.4539389904902542,
+            "final_state_finite": true,
+            "final_support_margin_m": 0.06262495634370027,
+            "left_contact_fraction": 1.0,
+            "max_com_error_m": 0.03165487906497062,
+            "max_com_speed_mps": 0.37924001646602834,
+            "max_control_effort_nm": 6.089681331453557,
+            "max_pitch_deg": 3.228339847839138,
+            "max_roll_deg": 2.598762203089008,
+            "max_tilt_deg": 3.228339847839138,
+            "max_tracking_error_rad": 0.545835656285015,
+            "mean_total_abs_torque_nm": 28.69019162741418,
+            "min_base_height_m": 0.8913349982044251,
+            "min_support_margin_m": 0.06261705264269546,
+            "nonfinite_samples": 0,
+            "right_contact_fraction": 0.9986885245901639,
+            "rms_com_error_m": 0.015721098165041966,
+            "rms_control_effort_nm": 3.7309533917204893,
+            "rms_tilt_deg": 2.573305782335258,
+            "rms_tracking_error_rad": 0.03800590103833768,
+            "samples": 3050,
+            "worst_tracking_joint": "L_ankle_roll_joint",
+            "zmp_cop_error_max_m": 0.28956498368478384,
+            "zmp_cop_error_mean_m": 0.0548785824819188,
+            "zmp_cop_samples": 3050
+          },
+          "name": "push_y_positive",
+          "passed": true,
+          "peak_post_tilt_deg": 3.228339847839138,
+          "pulse_duration_s": 0.1,
+          "pulse_start_time_s": 2.999999999999891,
+          "recovery_time_s": 0.36799999999995947,
+          "stop_event": null,
+          "stopped": false
+        }
+      ]
+    },
+    "test_f_failure_detection": {
+      "checks": {
+        "control_loss_detected": true,
+        "push_fall_detected": true
+      },
+      "control_loss": {
+        "description": "Standing controller active for 1 s, then all actuator torque set to zero; the fall detector must stop the simulation.",
+        "fall_detected": true,
+        "fall_time_s": 1.318000000000001,
+        "metrics": {
+          "any_contact_fraction": 0.9878603945371776,
+          "both_contacts_fraction": 0.8877086494688923,
+          "com_reference": [
+            -0.016364843607032154,
+            -0.0011246864166749157
+          ],
+          "duration_s": 1.318000000000001,
+          "fall_events": 1,
+          "final_base_height_m": 0.5464547681834693,
+          "final_com": [
+            -0.011674071287621742,
+            0.02192256383029708,
+            0.5536388441117889
+          ],
+          "final_com_error_m": 0.023519759541693826,
+          "final_left_contact": false,
+          "final_pitch_deg": -24.04079892601274,
+          "final_right_contact": true,
+          "final_roll_deg": -2.459843241193839,
+          "final_state_finite": true,
+          "final_support_margin_m": 0.05451461280727463,
+          "left_contact_fraction": 0.9468892261001517,
+          "max_com_error_m": 0.023519759541693826,
+          "max_com_speed_mps": 2.242732454900586,
+          "max_control_effort_nm": 3.9146361581179274,
+          "max_pitch_deg": 24.04079892601274,
+          "max_roll_deg": 2.598762203089008,
+          "max_tilt_deg": 24.04079892601274,
+          "max_tracking_error_rad": 2.2520698994632466,
+          "mean_total_abs_torque_nm": 20.446801560287668,
+          "min_base_height_m": 0.5464547681834693,
+          "min_support_margin_m": 0.05451461280727463,
+          "nonfinite_samples": 0,
+          "right_contact_fraction": 0.928679817905918,
+          "rms_com_error_m": 0.012473880811072386,
+          "rms_control_effort_nm": 2.7251167759753923,
+          "rms_tilt_deg": 7.206874081523653,
+          "rms_tracking_error_rad": 0.17271795846693846,
+          "samples": 659,
+          "worst_tracking_joint": "L_knee_pitch_joint",
+          "zmp_cop_error_max_m": 0.2306197931545068,
+          "zmp_cop_error_mean_m": 0.07430690216098171,
+          "zmp_cop_samples": 651
+        },
+        "passed": true,
+        "steps": 159,
+        "stop_event": {
+          "cause": {
+            "event": {
+              "base_height_m": 0.5464547681834693,
+              "com_speed_mps": 2.242732454900586,
+              "detail": "base height 0.546 m below 0.550 m",
+              "non_foot_ground_contacts": 0,
+              "pitch_deg": -24.04079892601274,
+              "reason": "low_base_height",
+              "reason_text": "low_base_height",
+              "roll_deg": -2.459843241193839,
+              "time_s": 1.318000000000001
+            },
+            "kind": "fall"
+          },
+          "reason": "low_base_height",
+          "time_s": 1.318000000000001
+        }
+      },
+      "passed": true,
+      "push_to_fall": {
+        "description": "80 N lateral force pulse (0.1 s) on the base after 1 s of standing; the fall detector must stop the simulation.",
+        "fall_detected": true,
+        "fall_time_s": 2.4899999999999474,
+        "metrics": {
+          "any_contact_fraction": 0.9694779116465864,
+          "both_contacts_fraction": 0.7477911646586345,
+          "com_reference": [
+            -0.016364843607032154,
+            -0.0011246864166749157
+          ],
+          "duration_s": 2.4899999999999474,
+          "fall_events": 1,
+          "final_base_height_m": 0.830207621793696,
+          "final_com": [
+            -0.279798071694041,
+            0.42394778192464,
+            0.8184089216258001
+          ],
+          "final_com_error_m": 0.5000836620027895,
+          "final_left_contact": true,
+          "final_pitch_deg": -25.00726767299736,
+          "final_right_contact": false,
+          "final_roll_deg": -11.219872832933206,
+          "final_state_finite": true,
+          "final_support_margin_m": -0.2817335395744471,
+          "left_contact_fraction": 0.9694779116465864,
+          "max_com_error_m": 0.5000836620027895,
+          "max_com_speed_mps": 1.0703759743667958,
+          "max_control_effort_nm": 14.254509404441045,
+          "max_pitch_deg": 25.00726767299736,
+          "max_roll_deg": 11.219872832933206,
+          "max_tilt_deg": 25.00726767299736,
+          "max_tracking_error_rad": 0.647471171402369,
+          "mean_total_abs_torque_nm": 50.41986853074092,
+          "min_base_height_m": 0.830207621793696,
+          "min_support_margin_m": -0.2817335395744471,
+          "nonfinite_samples": 0,
+          "right_contact_fraction": 0.7477911646586345,
+          "rms_com_error_m": 0.1885859738697059,
+          "rms_control_effort_nm": 10.38534071666852,
+          "rms_tilt_deg": 7.887849265909963,
+          "rms_tracking_error_rad": 0.12006357967173162,
+          "samples": 1245,
+          "worst_tracking_joint": "L_ankle_roll_joint",
+          "zmp_cop_error_max_m": 0.5831088182792178,
+          "zmp_cop_error_mean_m": 0.06831070109205253,
+          "zmp_cop_samples": 906
+        },
+        "passed": true,
+        "stop_event": {
+          "cause": {
+            "event": {
+              "base_height_m": 0.830207621793696,
+              "com_speed_mps": 1.0703759743667958,
+              "detail": "base tilt 25.01 deg exceeds 25.00 deg",
+              "non_foot_ground_contacts": 0,
+              "pitch_deg": -25.00726767299736,
+              "reason": "excessive_tilt",
+              "reason_text": "excessive_tilt",
+              "roll_deg": -11.219872832933206,
+              "time_s": 2.4899999999999474
+            },
+            "kind": "fall"
+          },
+          "reason": "excessive_tilt",
+          "time_s": 2.4899999999999474
+        }
+      }
+    }
+  },
+  "scene": "/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml",
+  "summary": {
+    "failed": [],
+    "passed": true,
+    "passed_count": 9,
+    "total": 9
+  },
+  "tool": "chappie-balance"
+}
