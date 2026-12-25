@@ -84,11 +84,11 @@ def check(path: pathlib.Path) -> list[str]:
         link = links[name]
         is_frame = (name == "world" and name in roots and
                     link.find("visual") is None and link.find("collision") is None and
-                    any(j.get("type") == "fixed" and
+                    any(j.get("type") in ("fixed", "floating") and
                         j.find("parent") is not None and
                         j.find("parent").get("link") == name for j in root.findall("joint")))
         if not is_frame:
-            errors.append(f"{name}: zero mass allowed only for geometry-free root world frame with fixed child joint")
+            errors.append(f"{name}: zero mass allowed only for geometry-free root world frame with fixed/floating child joint")
     if links and len(joint_names) != len(links) - 1:
         errors.append("Link/joint count does not describe a single tree")
     # Validate local mesh paths only; package:// and other URI resolution
