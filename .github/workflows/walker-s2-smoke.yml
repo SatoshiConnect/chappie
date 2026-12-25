@@ -39,8 +39,8 @@ jobs:
       - name: Run static model inventory and record results
         run: |
           set -uo pipefail
-          python3 tools/robotics/inventory_urdf.py /tmp/walker-s2 > /tmp/walker-inventory.txt 2>&1
-          inventory_rc=$?
+          inventory_rc=0
+          python3 tools/robotics/inventory_urdf.py /tmp/walker-s2 > /tmp/walker-inventory.txt 2>&1 || inventory_rc=$?
           cat /tmp/walker-inventory.txt
           echo "Inventory exit code: ${inventory_rc}"
           echo "Inventory is diagnostic; an unsupported upstream variant does not block the dynamic import."
