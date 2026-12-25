@@ -55,6 +55,18 @@ class PreflightTests(unittest.TestCase):
         self.assertTrue(any("unresolved" in issue
                             for issue in self.validate(urdf(child="missing"))))
 
+    def test_massless_world_fixed_frame_allowed(self):
+        xml = """<robot name="fixed"><link name="world"><inertial><mass value="0"/>
+          <inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/>
+          </inertial></link><link name="base"/>
+          <joint name="anchor" type="fixed"><parent link="world"/>
+          <child link="base"/></joint></robot>"""
+        self.assertEqual(self.validate(xml), [])
+
+    def test_massless_dynamic_base_rejected(self):
+        self.assertTrue(any("zero mass allowed" in issue
+                            for issue in self.validate(urdf(mass="0", ixx="0"))))
+
     def test_malformed_xml_rejected(self):
         self.assertTrue(any("Cannot read URDF" in issue
                             for issue in self.validate("<robot")))
