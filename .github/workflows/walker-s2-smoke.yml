@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "tools/robotics/**"
+      - "tests/robotics/test_actuate_urdf.py"
+      - "docs/robotics/phase4-joint-control.md"
       - ".github/workflows/walker-s2-smoke.yml"
 
 permissions:
@@ -80,3 +82,70 @@ jobs:
           python3 tools/robotics/joint_control_smoke.py \
             /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml \
             --joint L_elbow_roll_joint --offset 0.03 --steps 500
+      - name: Generate fixed-base motor and position models
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator motor --fixed-base --fallback-torque-limit 20.0
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-position-fixed.xml \
+            --actuator position --fixed-base --kp 1.0
+      - name: Rust joint-control tests (unit + MuJoCo integration)
+        run: |
+          set -euo pipefail
+          cd tools/robotics/control-rs
+          cargo test --release --locked
+      - name: Joint performance benchmark (Rust PD vs MuJoCo position actuators)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-joint-bench \
+            --mjcf-torque /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --mjcf-position /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-position-fixed.xml \
+            --report artifacts/robotics/walker-s2-joint-bench.json \
+            --trajectory artifacts/walker-s2-joint-trajectories.json
+      - name: Validated skill flow (accepted skills)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-joint-ctl \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator torque --kp 4 --kd 0.6 --steps 6000 \
+            --track L_elbow_roll_joint \
+            --report artifacts/robotics/walker-s2-skill-run.json \
+            --skills-file tools/robotics/control-rs/examples/walker-s2-skills.json
+      - name: Invalid skills are rejected by the gateway (expected nonzero exit)
+        run: |
+          set -uo pipefail
+          rc=0
+          tools/robotics/control-rs/target/release/chappie-joint-ctl \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml \
+            --actuator torque --kp 4 --kd 0.6 --steps 6000 \
+            --report artifacts/robotics/walker-s2-skill-rejections.json \
+            --skills-file tools/robotics/control-rs/examples/walker-s2-invalid-skills.json \
+            > /tmp/skill-rejections.txt 2>&1 || rc=$?
+          cat /tmp/skill-rejections.txt
+          echo "chappie-joint-ctl exit code: ${rc}"
+          test "${rc}" -ne 0
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/walker-s2-skill-rejections.json").read_text())
+          assert report["passed"] is False, "invalid skill run must not pass"
+          results = report["results"]
+          assert len(results) == 6, results
+          assert all(r["status"] == "rejected" for r in results), results
+          assert all(r.get("error") for r in results), results
+          assert all("steps_run" not in r for r in results), "a rejected skill must not step the simulator"
+          print("All", len(results), "invalid skills were rejected before execution")
+          PY
+      - name: Upload joint-control artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-joint-control
+          path: |
+            artifacts/robotics/walker-s2-joint-bench.json
+            artifacts/walker-s2-joint-trajectories.json
+            artifacts/robotics/walker-s2-skill-run.json
+            artifacts/robotics/walker-s2-skill-rejections.json
+          if-no-files-found: error

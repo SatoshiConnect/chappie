@@ -1,0 +1,55 @@
+{
+  "conditions": {
+    "contacts_enabled": false,
+    "gravity_enabled": false,
+    "steps_per_skill": 6000
+  },
+  "emergency_stop_reason": null,
+  "final_state": "idle",
+  "flow": "skill JSON -> SkillGateway -> RobotController -> MuJoCo -> sensor feedback -> telemetry",
+  "format": "chappie.skill_run/v1",
+  "joint_count": 32,
+  "limit_violations": 0,
+  "model": "/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml",
+  "mujoco_version": "3.12.0",
+  "passed": false,
+  "results": [
+    {
+      "error": "Target -3 for joint L_elbow_roll_joint is outside [-2.6529, 0.0349]",
+      "index": 0,
+      "skill": "move_joint",
+      "status": "rejected"
+    },
+    {
+      "error": "Unknown joint: not_a_joint",
+      "index": 1,
+      "skill": "move_joint",
+      "status": "rejected"
+    },
+    {
+      "error": "Invalid argument: requested max_velocity 5 exceeds controller limit 0.5",
+      "index": 2,
+      "skill": "move_joint",
+      "status": "rejected"
+    },
+    {
+      "error": "Target 0.5 for joint left_R_gripper_joint is outside [-0.0215, 0.0215]",
+      "index": 3,
+      "skill": "move_joint_group",
+      "status": "rejected"
+    },
+    {
+      "error": "Invalid argument: joint L_elbow_roll_joint: requested duration 0.01 s is shorter than the minimum 0.6325 s allowed by the limits",
+      "index": 4,
+      "skill": "interpolate_pose",
+      "status": "rejected"
+    },
+    {
+      "error": "Invalid argument: invalid skill JSON: unknown variant `teleport`, expected one of `hold_position`, `move_joint`, `move_joint_group`, `interpolate_pose`, `return_to_neutral`, `stop_motion`, `reset_simulation` at line 1 column 48",
+      "index": 5,
+      "skill": "teleport",
+      "status": "rejected"
+    }
+  ],
+  "telemetry": null
+}

@@ -48,3 +48,11 @@ python3 tools/robotics/model_spec.py /absolute/path/to/robot.urdf --urdf-import 
 3. Single-joint commanded movement within limits.
 4. Static pose stability and controlled perturbation tests.
 5. Only then integrate CHAPPIE motion-controller adapter.
+
+## Phase 4 joint control
+
+Closed-loop joint control (Rust crate `tools/robotics/control-rs`), the
+fixed-base derived models (`actuate_urdf.py --actuator motor|position --fixed-base`),
+the joint benchmark and the validated skill flow are documented in
+[phase4-joint-control.md](phase4-joint-control.md). The benchmark is a
+joint-isolation bench (fixed base, gravity/contacts off), not a balance test.
