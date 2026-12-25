@@ -20,6 +20,7 @@ def check(path: pathlib.Path) -> list[str]:
     if root.tag != "robot":
         return ["Root element must be <robot>"]
     links = {}
+    zero_inertia_frames = set()
     for link in root.findall("link"):
         name = link.get("name")
         if not name or name in links:
@@ -30,8 +31,10 @@ def check(path: pathlib.Path) -> list[str]:
             inertia = inertial.find("inertia")
             try:
                 m = float(mass.get("value")) if mass is not None else float("nan")
-                if not math.isfinite(m) or m <= 0:
+                if not math.isfinite(m) or m < 0:
                     errors.append(f"{name}: invalid mass")
+                elif m == 0:
+                    zero_inertia_frames.add(name)
                 if inertia is None:
                     raise ValueError("missing inertia")
                 xx, yy, zz = (float(inertia.get(k)) for k in ("ixx", "iyy", "izz"))
@@ -42,7 +45,8 @@ def check(path: pathlib.Path) -> list[str]:
                 if not (xx > 0 and xx * yy - xy * xy > 0 and
                         xx * (yy * zz - yz * yz) - xy * (xy * zz - yz * xz) +
                         xz * (xy * yz - yy * xz) > 0):
-                    errors.append(f"{name}: inertia not positive definite")
+                    if m != 0 or any(v != 0 for v in (xx, yy, zz, xy, xz, yz)):
+                        errors.append(f"{name}: inertia not positive definite")
             except (ValueError, TypeError, AttributeError) as exc:
                 errors.append(f"{name}: malformed inertial properties ({exc})")
     joint_names = set()
@@ -76,6 +80,15 @@ def check(path: pathlib.Path) -> list[str]:
     roots = set(links) - child_links
     if len(roots) != 1:
         errors.append(f"Expected one root link, found {len(roots)}")
+    for name in zero_inertia_frames:
+        link = links[name]
+        is_frame = (name == "world" and name in roots and
+                    link.find("visual") is None and link.find("collision") is None and
+                    any(j.get("type") == "fixed" and
+                        j.find("parent") is not None and
+                        j.find("parent").get("link") == name for j in root.findall("joint")))
+        if not is_frame:
+            errors.append(f"{name}: zero mass allowed only for geometry-free root world frame with fixed child joint")
     if links and len(joint_names) != len(links) - 1:
         errors.append("Link/joint count does not describe a single tree")
     # Validate local mesh paths only; package:// and other URI resolution
