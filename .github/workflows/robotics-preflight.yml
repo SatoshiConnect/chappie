@@ -1,0 +1,30 @@
+name: Robotics URDF preflight
+
+on:
+  push:
+    paths:
+      - "tools/robotics/**"
+      - "tests/robotics/**"
+      - ".github/workflows/robotics-preflight.yml"
+  pull_request:
+    paths:
+      - "tools/robotics/**"
+      - "tests/robotics/**"
+      - ".github/workflows/robotics-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run static URDF regression tests
+        run: python -m unittest discover -s tests/robotics -v
