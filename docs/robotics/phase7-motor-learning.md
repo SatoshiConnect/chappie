@@ -308,7 +308,20 @@ CI (`walker-s2-smoke.yml`): runs `test_motor_learning.py` (MuJoCo fixture, ≈5 
 consistency: 3 held-out episodes, decision consistency, checkpoint key), an `env-check`
 of dimensions on the real model, and uploads `phase7-smoke-train.json`. No long or
 expensive training runs in CI. `robotics-preflight.yml` installs numpy and runs all
-robotics tests (MuJoCo tests skip). CI results are recorded in the delivery report.
+robotics tests (MuJoCo tests skip).
+
+CI evidence for commit `d61904d` (branch `feat/walker-s2-reference`):
+* Walker S2 upstream integration smoke run
+  https://github.com/SatoshiConnect/chappie/actions/runs/51760694635 — **success**.
+  Phase 7 steps: motor-learning tests OK (26 passed, 1 skipped: `test_render_rgb_array`
+  because the CI runner has no OpenGL display), pipeline smoke success (`Phase 7 smoke:
+  rejected ...`, 3 held-out episodes, decision consistency asserted), environment
+  dimension check success, artifact `walker-s2-phase7-smoke` uploaded. All Phase 4/5
+  steps (Rust tests, balance acceptance 9/9) also stayed green.
+* Robotics URDF preflight runs
+  https://github.com/SatoshiConnect/chappie/actions/runs/51760694594 and
+  https://github.com/SatoshiConnect/chappie/actions/runs/51760701076 — **success**
+  (62 tests, 26 skipped because mujoco is not installed in this job).
 
 ## 12. Limitations
 
