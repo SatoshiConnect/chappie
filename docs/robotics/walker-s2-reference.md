@@ -23,5 +23,8 @@ Record the upstream commit SHA with `git -C external/WalkerS2-Model rev-parse HE
 5. Load in MuJoCo with gravity and contacts; run passive drop, static pose, and commanded single-joint tests. Record warnings and numerical instability.
 6. Add CHAPPIE control adapters only after the reference model passes the above tests.
 
+## Verified model specification
+The static inventory, derived actuator mapping and MuJoCo conversion comparison for the gripper variant are in [walker-s2-model-spec.md](walker-s2-model-spec.md). Regenerate them with `tools/robotics/model_spec.py`.
+
 ## Scope boundary
 Not included: BrainNet weights, proprietary firmware, trained locomotion policies, or a claim that Walker S2 is mechanically identical to CHAPPIE.

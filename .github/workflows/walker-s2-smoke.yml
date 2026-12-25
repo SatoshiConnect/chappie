@@ -60,3 +60,17 @@ jobs:
             --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --kp 1.0
           python3 tools/robotics/mujoco_smoke.py \
             /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --steps 100
+      - name: Write structured model spec and MuJoCo comparison report
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/model_spec.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --urdf-import \
+            --mjcf /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml \
+            --report artifacts/walker-s2-model-spec.json
+      - name: Upload model spec report
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-model-spec
+          path: artifacts/walker-s2-model-spec.json
+          if-no-files-found: error

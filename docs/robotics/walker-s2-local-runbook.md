@@ -28,6 +28,12 @@ python3 tools/robotics/urdf_preflight.py /absolute/path/to/robot.urdf
 python3 tools/robotics/mujoco_smoke.py /absolute/path/to/robot.urdf --steps 1000 --report artifacts/walker-s2-smoke.json
 ```
 
+Structured inventory and MuJoCo comparison (see [walker-s2-model-spec.md](walker-s2-model-spec.md)):
+
+```sh
+python3 tools/robotics/model_spec.py /absolute/path/to/robot.urdf --urdf-import --report artifacts/walker-s2-model-spec.json
+```
+
 ## Interpretation and limitations
 - A static preflight PASS does not verify package:// mesh resolution, connected-component reachability, mimic joints, actuators, or realistic dynamics.
 - MuJoCo's URDF importer may require resolving package:// mesh references, correcting paths, or building a separate MJCF scene with ground and contacts.
