@@ -57,6 +57,6 @@ jobs:
           set -euo pipefail
           python3 tools/robotics/actuate_urdf.py \
             /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
-            --output /tmp/walker-s2-actuated.xml --kp 1.0
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --kp 1.0
           python3 tools/robotics/mujoco_smoke.py \
-            /tmp/walker-s2-actuated.xml --steps 100
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml --steps 100
