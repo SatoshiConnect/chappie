@@ -6,7 +6,9 @@ on:
     paths:
       - "tools/robotics/**"
       - "tests/robotics/test_actuate_urdf.py"
+      - "tests/robotics/test_standing_scene.py"
       - "docs/robotics/phase4-joint-control.md"
+      - "docs/robotics/phase5-balance.md"
       - ".github/workflows/walker-s2-smoke.yml"
 
 permissions:
@@ -93,7 +95,21 @@ jobs:
             /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
             --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-position-fixed.xml \
             --actuator position --fixed-base --kp 1.0
+      - name: Generate Walker S2 standing scene (Phase 5)
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/robotics
+          python3 tools/robotics/standing_scene.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml \
+            > artifacts/robotics/walker-s2-standing-scene.json
+      - name: Python standing scene tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests/robotics -p "test_standing_scene.py" -v
       - name: Rust joint-control tests (unit + MuJoCo integration)
+        env:
+          CHAPPIE_STANDING_SCENE: /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml
         run: |
           set -euo pipefail
           cd tools/robotics/control-rs
@@ -139,6 +155,51 @@ jobs:
           assert all("steps_run" not in r for r in results), "a rejected skill must not step the simulator"
           print("All", len(results), "invalid skills were rejected before execution")
           PY
+      - name: Standing balance acceptance (Phase 5, Tests A-F)
+        run: |
+          set -euo pipefail
+          tools/robotics/control-rs/target/release/chappie-balance \
+            --scene /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml \
+            --report artifacts/robotics/walker-s2-balance-report.json \
+            --scenario all --verbose
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/walker-s2-balance-report.json").read_text())
+          summary = report["summary"]
+          assert summary["passed"] is True, summary
+          assert summary["passed_count"] == summary["total"], summary
+          assert summary["total"] >= 9, summary
+          print("Phase 5 standing balance:", summary)
+          PY
+      - name: Failed acceptance returns nonzero exit (expected)
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          import pathlib, re
+          scene = pathlib.Path("/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml")
+          text = scene.read_text()
+          def lift(match):
+              values = match.group(1).split()
+              values[2] = "1.5"  # start the robot 0.6 m above the floor
+              return 'qpos="' + " ".join(values) + '"'
+          broken = re.sub(r'qpos="([^"]+)"', lift, text)
+          pathlib.Path("/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing-broken.xml").write_text(broken)
+          PY
+          rc=0
+          tools/robotics/control-rs/target/release/chappie-balance \
+            --scene /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing-broken.xml \
+            --report /tmp/walker-s2-broken-report.json \
+            --scenario model > /tmp/chappie-balance-broken.txt 2>&1 || rc=$?
+          cat /tmp/chappie-balance-broken.txt
+          echo "chappie-balance exit code on a failing scene: ${rc}"
+          test "${rc}" -eq 2
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("/tmp/walker-s2-broken-report.json").read_text())
+          assert report["summary"]["passed"] is False, report["summary"]
+          assert report["scenarios"]["model_validation"]["checks"]["foot_contact_present"] is False
+          print("Failing acceptance returned nonzero exit and reported the failed check")
+          PY
       - name: Upload joint-control artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -148,4 +209,12 @@ jobs:
             artifacts/walker-s2-joint-trajectories.json
             artifacts/robotics/walker-s2-skill-run.json
             artifacts/robotics/walker-s2-skill-rejections.json
+          if-no-files-found: error
+      - name: Upload balance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-balance
+          path: |
+            artifacts/robotics/walker-s2-balance-report.json
+            artifacts/robotics/walker-s2-standing-scene.json
           if-no-files-found: error

@@ -17,6 +17,10 @@ path = "src/bin/chappie-joint-bench.rs"
 name = "chappie-joint-ctl"
 path = "src/bin/chappie-joint-ctl.rs"
 
+[[bin]]
+name = "chappie-balance"
+path = "src/bin/chappie-balance.rs"
+
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

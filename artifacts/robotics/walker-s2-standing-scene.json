@@ -1,0 +1,71 @@
+{
+  "source": "/private/tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf",
+  "output": "/private/tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml",
+  "actuator": "motor",
+  "fixed_base": false,
+  "nq": 39,
+  "nu": 32,
+  "stand_height": 0.9040313307642937,
+  "foot_geometry": {
+    "L_ankle_roll_link": {
+      "ankle_z": -0.852,
+      "mesh_min_z": -0.05203133076429367,
+      "foot_depth": 0.9040313307642937,
+      "mesh": "L_ankle_roll_link.STL"
+    },
+    "R_ankle_roll_link": {
+      "ankle_z": -0.852,
+      "mesh_min_z": -0.0516127310693264,
+      "foot_depth": 0.9036127310693264,
+      "mesh": "R_ankle_roll_link.STL"
+    }
+  },
+  "options": {
+    "timestep": "0.002",
+    "integrator": "implicitfast",
+    "cone": "elliptic",
+    "impratio": "10",
+    "gravity": "0 0 -9.81"
+  },
+  "floor": {
+    "name": "floor",
+    "type": "plane",
+    "z": 0.0
+  },
+  "excludes": [
+    [
+      "base_link",
+      "L_hip_yaw_link"
+    ],
+    [
+      "base_link",
+      "R_hip_yaw_link"
+    ],
+    [
+      "waist_pitch_link",
+      "L_shoulder_roll_link"
+    ],
+    [
+      "waist_pitch_link",
+      "R_shoulder_roll_link"
+    ]
+  ],
+  "keyframe": "stand",
+  "verified": {
+    "mujoco_version": "3.12.0",
+    "nq": 39,
+    "nu": 32,
+    "njnt": 33,
+    "nbody": 34,
+    "total_mass_kg": 20.892688399999997,
+    "timestep_s": 0.002,
+    "gravity": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "stand_sole_z": -8.610079524351555e-10,
+    "contacts_at_reset": 1,
+    "non_foot_contacts_at_reset": 0
+  }
+}

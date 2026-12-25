@@ -26,6 +26,9 @@ typedef void (*fn_forward)(const mjModel*, mjData*);
 typedef void (*fn_step)(mjModel*, mjData*);
 typedef int (*fn_name2id)(const mjModel*, int, const char*);
 typedef const char* (*fn_id2name)(const mjModel*, int, int);
+typedef void (*fn_resetDataKeyframe)(const mjModel*, mjData*, int);
+typedef void (*fn_subtreeVel)(const mjModel*, mjData*);
+typedef void (*fn_contactForce)(const mjModel*, const mjData*, int, mjtNum*);
 
 static void* g_lib = NULL;
 static fn_versionString p_versionString = NULL;
@@ -38,6 +41,9 @@ static fn_forward p_forward = NULL;
 static fn_step p_step = NULL;
 static fn_name2id p_name2id = NULL;
 static fn_id2name p_id2name = NULL;
+static fn_resetDataKeyframe p_resetDataKeyframe = NULL;
+static fn_subtreeVel p_subtreeVel = NULL;
+static fn_contactForce p_contactForce = NULL;
 
 static int load_library(char* err, int errcap) {
   if (g_lib != NULL) {
@@ -68,6 +74,9 @@ static int load_library(char* err, int errcap) {
   LOAD_SYM(step)
   LOAD_SYM(name2id)
   LOAD_SYM(id2name)
+  LOAD_SYM(resetDataKeyframe)
+  LOAD_SYM(subtreeVel)
+  LOAD_SYM(contactForce)
 #undef LOAD_SYM
   return 1;
 }
@@ -252,4 +261,168 @@ void chp_set_timestep(ChpCtrl* c, double dt) {
 
 double chp_get_timestep(ChpCtrl* c) {
   return (double)c->m->opt.timestep;
+}
+
+/* ---- Phase 5 balance / standing extensions ---- */
+
+int chp_keyframe_id(ChpCtrl* c, const char* name) {
+  return p_name2id(c->m, mjOBJ_KEY, name);
+}
+
+int chp_reset_keyframe(ChpCtrl* c, const char* name) {
+  int id = p_name2id(c->m, mjOBJ_KEY, name);
+  if (id < 0) {
+    return 0;
+  }
+  p_resetDataKeyframe(c->m, c->d, id);
+  p_forward(c->m, c->d);
+  p_subtreeVel(c->m, c->d);
+  return 1;
+}
+
+void chp_refresh(ChpCtrl* c) {
+  p_forward(c->m, c->d);
+  p_subtreeVel(c->m, c->d);
+}
+
+void chp_get_qfrc_bias(ChpCtrl* c, double* dst) {
+  memcpy(dst, c->d->qfrc_bias, sizeof(double) * (size_t)c->m->nv);
+}
+
+void chp_set_applied(ChpCtrl* c, int dof, double value) {
+  if (dof >= 0 && dof < c->m->nv) {
+    c->d->qfrc_applied[dof] = value;
+  }
+}
+
+void chp_clear_applied(ChpCtrl* c) {
+  memset(c->d->qfrc_applied, 0, sizeof(double) * (size_t)c->m->nv);
+}
+
+double chp_total_mass(ChpCtrl* c) {
+  double total = 0.0;
+  for (int i = 0; i < c->m->nbody; i++) {
+    total += (double)c->m->body_mass[i];
+  }
+  return total;
+}
+
+int chp_body_id(ChpCtrl* c, const char* name) {
+  return p_name2id(c->m, mjOBJ_BODY, name);
+}
+
+const char* chp_body_name(ChpCtrl* c, int body) {
+  const char* name = p_id2name(c->m, mjOBJ_BODY, body);
+  return name != NULL ? name : "";
+}
+
+int chp_geom_id(ChpCtrl* c, const char* name) {
+  return p_name2id(c->m, mjOBJ_GEOM, name);
+}
+
+const char* chp_geom_name(ChpCtrl* c, int geom) {
+  const char* name = p_id2name(c->m, mjOBJ_GEOM, geom);
+  return name != NULL ? name : "";
+}
+
+int chp_ngeom(ChpCtrl* c) {
+  return c->m->ngeom;
+}
+
+int chp_geom_body(ChpCtrl* c, int geom) {
+  if (geom < 0 || geom >= c->m->ngeom) {
+    return -1;
+  }
+  return (int)c->m->geom_bodyid[geom];
+}
+
+int chp_geom_type(ChpCtrl* c, int geom) {
+  if (geom < 0 || geom >= c->m->ngeom) {
+    return -1;
+  }
+  return (int)c->m->geom_type[geom];
+}
+
+int chp_geom_aabb(ChpCtrl* c, int geom, double* out6) {
+  if (geom < 0 || geom >= c->m->ngeom) {
+    return 0;
+  }
+  for (int i = 0; i < 6; i++) {
+    out6[i] = (double)c->m->geom_aabb[6 * geom + i];
+  }
+  return 1;
+}
+
+int chp_geom_pose(ChpCtrl* c, int geom, double* pos3, double* mat9) {
+  if (geom < 0 || geom >= c->m->ngeom) {
+    return 0;
+  }
+  for (int i = 0; i < 3; i++) {
+    pos3[i] = (double)c->d->geom_xpos[3 * geom + i];
+  }
+  for (int i = 0; i < 9; i++) {
+    mat9[i] = (double)c->d->geom_xmat[9 * geom + i];
+  }
+  return 1;
+}
+
+int chp_ncon(ChpCtrl* c) {
+  return c->d->ncon;
+}
+
+int chp_contact(ChpCtrl* c, int index, int* geom1, int* geom2, double* pos3,
+                double* dist, double* frame9) {
+  if (index < 0 || index >= c->d->ncon) {
+    return 0;
+  }
+  const mjContact* con = &c->d->contact[index];
+  geom1[0] = (int)con->geom[0];
+  geom2[0] = (int)con->geom[1];
+  for (int i = 0; i < 3; i++) {
+    pos3[i] = (double)con->pos[i];
+  }
+  dist[0] = (double)con->dist;
+  for (int i = 0; i < 9; i++) {
+    frame9[i] = (double)con->frame[i];
+  }
+  return 1;
+}
+
+int chp_contact_force(ChpCtrl* c, int index, double* f6) {
+  if (index < 0 || index >= c->d->ncon) {
+    return 0;
+  }
+  mjtNum force[6];
+  p_contactForce(c->m, c->d, index, force);
+  for (int i = 0; i < 6; i++) {
+    f6[i] = (double)force[i];
+  }
+  return 1;
+}
+
+void chp_subtree_root(ChpCtrl* c, double* com3, double* vel3) {
+  for (int i = 0; i < 3; i++) {
+    com3[i] = (double)c->d->subtree_com[3 * 0 + i];
+    vel3[i] = (double)c->d->subtree_linvel[3 * 0 + i];
+  }
+}
+
+int chp_joint_anchor(ChpCtrl* c, int joint, double* out3) {
+  if (joint < 0 || joint >= c->m->njnt) {
+    return 0;
+  }
+  for (int i = 0; i < 3; i++) {
+    out3[i] = (double)c->d->xanchor[3 * joint + i];
+  }
+  return 1;
+}
+
+int chp_body_cvel(ChpCtrl* c, int body, double* out6) {
+  if (body < 0 || body >= c->m->nbody) {
+    return 0;
+  }
+  for (int i = 0; i < 6; i++) {
+    out6[i] = (double)c->d->cvel[6 * body + i];
+  }
+  return 1;
 }

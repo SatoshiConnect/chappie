@@ -56,3 +56,13 @@ fixed-base derived models (`actuate_urdf.py --actuator motor|position --fixed-ba
 the joint benchmark and the validated skill flow are documented in
 [phase4-joint-control.md](phase4-joint-control.md). The benchmark is a
 joint-isolation bench (fixed base, gravity/contacts off), not a balance test.
+
+## Phase 5 balance and standing
+
+Whole-body standing and balance on the free-base Walker S2 scene is documented
+in [phase5-balance.md](phase5-balance.md). Build the standing scene with
+`python3 tools/robotics/standing_scene.py <walker_s2.urdf> --output chappie-standing.xml`,
+then run `chappie-balance --scene chappie-standing.xml --report report.json --scenario all`.
+Set `CHAPPIE_STANDING_SCENE` to the scene path so the Rust `walker_*` tests run
+instead of skipping. This is a simulation result only; no physical robot is
+commanded.
