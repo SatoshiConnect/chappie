@@ -52,3 +52,11 @@ jobs:
           python3 tools/robotics/mujoco_smoke.py \
             /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
             2>&1 | tee /tmp/walker-mujoco.txt
+      - name: Generate derived actuated MJCF and verify import
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/actuate_urdf.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            --output /tmp/walker-s2-actuated.xml --kp 1.0
+          python3 tools/robotics/mujoco_smoke.py \
+            /tmp/walker-s2-actuated.xml --steps 100
