@@ -63,6 +63,14 @@ class PreflightTests(unittest.TestCase):
           <child link="base"/></joint></robot>"""
         self.assertEqual(self.validate(xml), [])
 
+    def test_massless_world_floating_frame_allowed(self):
+        xml = """<robot name="floating"><link name="world"><inertial><mass value="0"/>
+          <inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/>
+          </inertial></link><link name="base"/>
+          <joint name="world_joint" type="floating"><parent link="world"/>
+          <child link="base"/></joint></robot>"""
+        self.assertEqual(self.validate(xml), [])
+
     def test_massless_dynamic_base_rejected(self):
         self.assertTrue(any("zero mass allowed" in issue
                             for issue in self.validate(urdf(mass="0", ixx="0"))))
