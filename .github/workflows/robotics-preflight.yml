@@ -21,7 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Resolve the named branch rather than an unavailable synthetic commit SHA.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - name: Configure Python
         uses: actions/setup-python@v5
         with:
