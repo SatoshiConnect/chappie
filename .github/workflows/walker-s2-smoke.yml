@@ -1,0 +1,54 @@
+name: Walker S2 upstream integration smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/robotics/**"
+      - ".github/workflows/walker-s2-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  walker-s2-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch CHAPPIE source archive (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/tarball/${SOURCE_REF}" \
+            -o /tmp/chappie.tar.gz
+          tar -xzf /tmp/chappie.tar.gz --strip-components=1
+      - name: Fetch original UBTECH Walker S2 model archive
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/walker-s2
+          curl -fLsS --retry 3 \
+            "https://api.github.com/repos/UBTECH-Robot/WalkerS2-Model/tarball/master" \
+            -o /tmp/walker-s2.tar.gz
+          tar -xzf /tmp/walker-s2.tar.gz -C /tmp/walker-s2 --strip-components=1
+          test -f /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf
+      - name: Run static model inventory and record results
+        run: |
+          set -uo pipefail
+          python3 tools/robotics/inventory_urdf.py /tmp/walker-s2 > /tmp/walker-inventory.txt 2>&1
+          inventory_rc=$?
+          cat /tmp/walker-inventory.txt
+          echo "Inventory exit code: ${inventory_rc}"
+          echo "Inventory is diagnostic; an unsupported upstream variant does not block the dynamic import."
+      - name: Install MuJoCo
+        run: python3 -m pip install --user mujoco
+      - name: Try MuJoCo import and short simulation
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/mujoco_smoke.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/walker_s2.urdf \
+            2>&1 | tee /tmp/walker-mujoco.txt
