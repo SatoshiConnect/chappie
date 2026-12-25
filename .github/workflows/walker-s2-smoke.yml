@@ -74,3 +74,9 @@ jobs:
           name: walker-s2-model-spec
           path: artifacts/walker-s2-model-spec.json
           if-no-files-found: error
+      - name: Verify commanded joint response
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/joint_control_smoke.py \
+            /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-actuated.xml \
+            --joint L_elbow_roll_joint --offset 0.03 --steps 500
