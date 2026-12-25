@@ -1,0 +1,260 @@
+{
+ "single_joint": {
+  "train_wall_time_s": 37.16,
+  "train_summary": {
+   "status": "completed",
+   "stop_reason": "total_steps",
+   "total_steps": 100000,
+   "iterations": 49,
+   "episodes": 251,
+   "train_mean_return": 448.67887397399085,
+   "train_success_rate": 0.47410358565737054,
+   "wall_time_s": 37.15966200828552,
+   "best_validation": {
+    "iteration": 25,
+    "env_steps": 51200,
+    "success_rate": 1.0,
+    "mean_abs_error": 0.02125688943307043,
+    "mean_return": 527.3977995758967
+   },
+   "config": {
+    "seed": 5,
+    "total_steps": 100000,
+    "rollout_steps": 2048,
+    "workers": 1,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip": 0.2,
+    "lr": 0.0005,
+    "epochs": 6,
+    "minibatch": 256,
+    "ent_coef": 0.0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "hidden": [
+     48,
+     48
+    ],
+    "log_std_init": -1.5,
+    "max_seconds": null,
+    "target_kl": 0.03,
+    "anneal_lr": true,
+    "validation_every": 25,
+    "validation_seeds": [
+     8000,
+     8001,
+     8002,
+     8003,
+     8004
+    ]
+   }
+  },
+  "policy_path": "/tmp/chappie-p7/artifacts/robotics/motor_learning/policies/ppo_single_joint.json",
+  "baseline": {
+   "policy_id": "pd-baseline",
+   "task": "single_joint",
+   "episodes": 20,
+   "mean_return": 491.006717,
+   "std_return": 60.518525,
+   "success_rate": 1.0,
+   "mean_abs_error": 0.030659,
+   "final_abs_error": 0.000555,
+   "mean_time_in_band_s": 0.6201,
+   "mean_effort_rms": 0.001468,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "candidate": {
+   "policy_id": "ppo-single_joint",
+   "task": "single_joint",
+   "episodes": 20,
+   "mean_return": 542.287835,
+   "std_return": 32.80821,
+   "success_rate": 1.0,
+   "mean_abs_error": 0.019406,
+   "final_abs_error": 0.015224,
+   "mean_time_in_band_s": 0.7502,
+   "mean_effort_rms": 0.014559,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "baseline_repeat_identical": true,
+  "candidate_repeat_identical": true
+ },
+ "multi_joint": {
+  "train_wall_time_s": 543.44,
+  "train_summary": {
+   "status": "completed",
+   "stop_reason": "total_steps",
+   "total_steps": 2000000,
+   "iterations": 977,
+   "episodes": 4015,
+   "train_mean_return": 542.7180560894767,
+   "train_success_rate": 0.5285180572851805,
+   "wall_time_s": 543.4322481155396,
+   "best_validation": {
+    "iteration": 450,
+    "env_steps": 921600,
+    "success_rate": 1.0,
+    "mean_abs_error": 0.014647172657369544,
+    "mean_return": 683.7671403173084
+   },
+   "config": {
+    "seed": 5,
+    "total_steps": 2000000,
+    "rollout_steps": 2048,
+    "workers": 1,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip": 0.2,
+    "lr": 0.0005,
+    "epochs": 6,
+    "minibatch": 256,
+    "ent_coef": 0.0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "hidden": [
+     48,
+     48
+    ],
+    "log_std_init": -1.5,
+    "max_seconds": null,
+    "target_kl": 0.03,
+    "anneal_lr": true,
+    "validation_every": 25,
+    "validation_seeds": [
+     8000,
+     8001,
+     8002,
+     8003,
+     8004
+    ]
+   }
+  },
+  "policy_path": "/tmp/chappie-p7/artifacts/robotics/motor_learning/policies/ppo_multi_joint.json",
+  "baseline": {
+   "policy_id": "pd-baseline",
+   "task": "multi_joint",
+   "episodes": 20,
+   "mean_return": 615.866258,
+   "std_return": 50.419211,
+   "success_rate": 1.0,
+   "mean_abs_error": 0.025292,
+   "final_abs_error": 0.00475,
+   "mean_time_in_band_s": 0.7697,
+   "mean_effort_rms": 0.001473,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "candidate": {
+   "policy_id": "ppo-multi_joint",
+   "task": "multi_joint",
+   "episodes": 20,
+   "mean_return": 699.679045,
+   "std_return": 17.66963,
+   "success_rate": 1.0,
+   "mean_abs_error": 0.012471,
+   "final_abs_error": 0.007544,
+   "mean_time_in_band_s": 0.9223,
+   "mean_effort_rms": 0.042453,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "baseline_repeat_identical": true,
+  "candidate_repeat_identical": true
+ },
+ "pose_reproduction": {
+  "train_wall_time_s": 239.64,
+  "train_summary": {
+   "status": "completed",
+   "stop_reason": "total_steps",
+   "total_steps": 800000,
+   "iterations": 391,
+   "episodes": 1645,
+   "train_mean_return": 472.9467155062307,
+   "train_success_rate": 0.296048632218845,
+   "wall_time_s": 239.63842487335205,
+   "best_validation": {
+    "iteration": 300,
+    "env_steps": 614400,
+    "success_rate": 1.0,
+    "mean_abs_error": 0.014400807792670011,
+    "mean_return": 654.3096087312598
+   },
+   "config": {
+    "seed": 5,
+    "total_steps": 800000,
+    "rollout_steps": 2048,
+    "workers": 1,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip": 0.2,
+    "lr": 0.0005,
+    "epochs": 6,
+    "minibatch": 256,
+    "ent_coef": 0.0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "hidden": [
+     48,
+     48
+    ],
+    "log_std_init": -1.5,
+    "max_seconds": null,
+    "target_kl": 0.03,
+    "anneal_lr": true,
+    "validation_every": 25,
+    "validation_seeds": [
+     8000,
+     8001,
+     8002,
+     8003,
+     8004
+    ]
+   }
+  },
+  "policy_path": "/tmp/chappie-p7/artifacts/robotics/motor_learning/policies/ppo_pose_reproduction.json",
+  "baseline": {
+   "policy_id": "pd-baseline",
+   "task": "pose_reproduction",
+   "episodes": 20,
+   "mean_return": 576.33286,
+   "std_return": 55.952888,
+   "success_rate": 0.95,
+   "mean_abs_error": 0.030346,
+   "final_abs_error": 0.012339,
+   "mean_time_in_band_s": 0.7057,
+   "mean_effort_rms": 0.002239,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "candidate": {
+   "policy_id": "ppo-pose_reproduction",
+   "task": "pose_reproduction",
+   "episodes": 20,
+   "mean_return": 648.206038,
+   "std_return": 37.887689,
+   "success_rate": 1.0,
+   "mean_abs_error": 0.018086,
+   "final_abs_error": 0.011194,
+   "mean_time_in_band_s": 0.8091,
+   "mean_effort_rms": 0.025542,
+   "limit_violations": 0,
+   "nonfinite": 0,
+   "hack_flags": [],
+   "passed_criteria": true
+  },
+  "baseline_repeat_identical": true,
+  "candidate_repeat_identical": true
+ }
+}

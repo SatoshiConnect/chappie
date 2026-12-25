@@ -9,6 +9,8 @@ on:
       - "tests/robotics/test_standing_scene.py"
       - "docs/robotics/phase4-joint-control.md"
       - "docs/robotics/phase5-balance.md"
+      - "docs/robotics/phase7-motor-learning.md"
+      - "tests/robotics/test_motor_learning.py"
       - ".github/workflows/walker-s2-smoke.yml"
 
 permissions:
@@ -107,6 +109,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests/robotics -p "test_standing_scene.py" -v
+      - name: Phase 7 motor-learning tests (fast; synthetic fixture + MuJoCo env)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user numpy
+          python3 -m unittest discover -s tests/robotics -p "test_motor_learning.py" -v
       - name: Rust joint-control tests (unit + MuJoCo integration)
         env:
           CHAPPIE_STANDING_SCENE: /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-standing.xml
@@ -171,6 +178,36 @@ jobs:
           assert summary["total"] >= 9, summary
           print("Phase 5 standing balance:", summary)
           PY
+      - name: Phase 7 motor-learning pipeline smoke (short CPU PPO, no long training)
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/motor_learning.py             --model /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml             --db /tmp/chappie-phase7-smoke.sqlite             --policies-dir /tmp/chappie-phase7-smoke-policies             --checkpoints-dir /tmp/chappie-phase7-smoke-checkpoints             train --task single_joint --steps 2048 --seed 5 --workers 1             --rollout-steps 512 --epochs 1 --minibatch 128 --hidden 16,16             --eval-seed-count 3 --quiet             --report artifacts/robotics/phase7-smoke-train.json
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("artifacts/robotics/phase7-smoke-train.json").read_text())
+          assert report["decision"] in ("promoted", "rejected"), report["decision"]
+          cand = report["candidate_metrics"]
+          base = report["incumbent_metrics"]
+          assert cand["episodes"] == 3, cand
+          assert base["episodes"] == 3, base
+          assert report["comparison"]["accepted"] == all(report["comparison"]["checks"].values())
+          assert report["checkpoint_key"], report
+          print("Phase 7 smoke:", report["decision"], "candidate return", cand["mean_return"],
+                "baseline return", base["mean_return"])
+          PY
+      - name: Phase 7 environment dimension check and skills listing
+        run: |
+          set -euo pipefail
+          python3 tools/robotics/motor_learning.py             --model /tmp/walker-s2/walker_s2_with_gripper_urdf/chappie-motor-fixed.xml             --db /tmp/chappie-phase7-smoke.sqlite             env-check > /tmp/chappie-phase7-envcheck.json
+          python3 - <<'PY'
+          import json, pathlib
+          r = json.loads(pathlib.Path("/tmp/chappie-phase7-envcheck.json").read_text())
+          assert r["ok"] is True, r
+          for t in r["tasks"]:
+              assert t["obs_dim"] == 4 * t["n_joints"] + 1, t
+              assert t["action_dim"] == t["n_joints"], t
+          print("Phase 7 env-check ok for", [t["task"] for t in r["tasks"]])
+          PY
       - name: Failed acceptance returns nonzero exit (expected)
         run: |
           set -uo pipefail
@@ -217,4 +254,10 @@ jobs:
           path: |
             artifacts/robotics/walker-s2-balance-report.json
             artifacts/robotics/walker-s2-standing-scene.json
+          if-no-files-found: error
+      - name: Upload Phase 7 smoke artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-s2-phase7-smoke
+          path: artifacts/robotics/phase7-smoke-train.json
           if-no-files-found: error
