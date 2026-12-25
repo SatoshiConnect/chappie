@@ -136,6 +136,7 @@
         "Standing height is computed from the URDF leg chain and the foot sole meshes; the lowest foot sole touches z = 0 at the keyframe.",
         "Four self-collision pairs that overlap in the zero pose are excluded (see docs/robotics/phase5-balance.md).",
         "Sensor noise, actuator dynamics (bandwidth, backlash, delay) and compliance are not modelled; MuJoCo is the only physics authority.",
+        "Foot contact is checked after a 10 ms zero-torque settle from the keyframe: the soles touch z = 0 with zero penetration, so a MuJoCo version may emit no contact point at the exact keyframe.",
         "Contact friction and solver settings are the MuJoCo defaults with elliptic cone, impratio 10, implicitfast 2 ms timestep; this is not a validated contact model of the physical robot."
       ],
       "base_position_m": [
@@ -169,6 +170,34 @@
         -0.0011246864166749157,
         0.8734864823706027
       ],
+      "foot_contacts_after_settle": {
+        "cop_world": [
+          0.026799426368289542,
+          0.06258194919594175
+        ],
+        "left": {
+          "active": true,
+          "contact_count": 2,
+          "cop": [
+            0.020475703961500672,
+            0.10484416381912609
+          ],
+          "normal_force_n": 91.86940649085648
+        },
+        "non_foot_ground_contacts": 0,
+        "right": {
+          "active": true,
+          "contact_count": 1,
+          "cop": [
+            0.057846557274716603,
+            -0.14490984525614978
+          ],
+          "normal_force_n": 18.71208731253038
+        },
+        "time_s": 0.01,
+        "total_contacts": 3,
+        "vertical_force_n": 110.58149380338685
+      },
       "foot_support_polygon_xy": [
         [
           -0.08195817651359781,
@@ -431,6 +460,7 @@
       "nu": 32,
       "nv": 38,
       "passed": true,
+      "settle_time_s": 0.01,
       "support_margin_m": 0.06518937194268411,
       "support_polygon_area_m2": 0.087610139516904,
       "timestep_s": 0.002,
@@ -724,12 +754,12 @@
       "target_duration_s": 10.0
     },
     "test_d_weight_shift": {
-      "achieved_backward_dx_m": -0.013510634622316997,
-      "achieved_forward_dx_m": 0.03895434852324053,
-      "achieved_lateral_dy_m": 0.047472521811941594,
+      "achieved_backward_dx_m": -0.012637850525308445,
+      "achieved_forward_dx_m": 0.04521517021132625,
+      "achieved_lateral_dy_m": 0.03368739872436433,
       "baseline_com_xy": [
-        -0.017530831608429217,
-        0.00024361222895746902
+        -0.020579895613460266,
+        0.002522612466222669
       ],
       "checks": {
         "all_targets_stable": true,
@@ -737,18 +767,18 @@
         "forward_shift_demonstrated": true,
         "lateral_shift_demonstrated": true
       },
-      "description": "COM reference shifted inside the support polygon (1 s hold at home, then 3 s at the shifted reference).",
+      "description": "COM reference shifted inside the support polygon (1 s hold at home, then 5 s at the shifted reference).",
       "passed": true,
       "results": [
         {
           "achieved_com_xy": [
-            -0.017530831608429217,
-            0.00024361222895746902
+            -0.020579895613460266,
+            0.002522612466222669
           ],
           "both_feet_in_contact": true,
-          "error_to_target_m": 0.001797712213631908,
-          "final_support_margin_m": 0.06691270045635403,
-          "max_tilt_deg": 2.674069825413986,
+          "error_to_target_m": 0.005573997897208037,
+          "final_support_margin_m": 0.06580391934940398,
+          "max_tilt_deg": 2.839769231567499,
           "name": "baseline",
           "offset_m": [
             0.0,
@@ -759,52 +789,52 @@
           "stopped": false,
           "support_polygon_xy": [
             [
-              -0.08557339388021971,
-              -0.16312970243959934
+              -0.08879253057257305,
+              -0.16132284293574817
             ],
             [
-              -0.08216481833012473,
-              -0.16445036424087034
+              -0.08547775734287091,
+              -0.16270590909555258
             ],
             [
-              0.17738812680612556,
-              -0.18457646516277687
+              0.17235100651634294,
+              -0.19875292825084534
             ],
             [
-              0.18683474988045562,
-              -0.06380451244186425
+              0.18919430145217717,
+              -0.07878562240995862
             ],
             [
-              0.18624772575684323,
-              0.14809980140429035
+              0.18974294022910598,
+              0.13448014929173366
             ],
             [
-              0.18342958334987192,
-              0.1485087553177501
+              0.18700221162165515,
+              0.13501406753862297
             ],
             [
-              -0.07589595866665241,
-              0.16624355263916152
+              -0.07098313242608355,
+              0.16681997865381715
             ],
             [
-              -0.08412871432384028,
-              0.04606037381301419
+              -0.08573509795235672,
+              0.04726171891823318
             ]
           ],
           "target_com_xy": [
             -0.016364843607032154,
             -0.0011246864166749157
           ],
-          "target_support_margin_m": 0.06808810998303616
+          "target_support_margin_m": 0.07007197497868065
         },
         {
           "achieved_com_xy": [
-            0.02142351691481131,
-            0.012394035722559926
+            0.02463527459786598,
+            0.009753828053823192
           ],
           "both_feet_in_contact": true,
-          "error_to_target_m": 0.013698437774402555,
-          "final_support_margin_m": 0.10767236229261792,
+          "error_to_target_m": 0.010924390761438616,
+          "final_support_margin_m": 0.11096079205991219,
           "max_tilt_deg": 2.7692039577333665,
           "name": "forward",
           "offset_m": [
@@ -816,53 +846,53 @@
           "stopped": false,
           "support_polygon_xy": [
             [
-              -0.08637030389358041,
-              0.034256787092511835
+              -0.08648261377906914,
+              0.034410895755692505
             ],
             [
-              -0.0852838745734664,
-              -0.16394208578775502
+              -0.08523617874255211,
+              -0.16398889629131352
             ],
             [
-              0.17448579083586888,
-              -0.17817471711214536
+              0.17453012510889748,
+              -0.17809880454391902
             ],
             [
-              0.17894091788589053,
-              -0.17759292762568996
+              0.17903140336880696,
+              -0.17753505344117082
             ],
             [
-              0.18548803139842424,
-              -0.0566243843764393
+              0.18552250844040796,
+              -0.05656317463910059
             ],
             [
-              0.18362261868583654,
-              0.14235150186670292
+              0.1836531331913256,
+              0.14209029140109075
             ],
             [
-              -0.07560744241600631,
-              0.15499374858894793
+              -0.07556148765109659,
+              0.15508194383099844
             ],
             [
-              -0.08057472862242318,
-              0.1545778511882986
+              -0.0805190390105606,
+              0.1547244801205682
             ]
           ],
           "target_com_xy": [
             0.023635156392967847,
             -0.0011246864166749157
           ],
-          "target_support_margin_m": 0.10980986663290204
+          "target_support_margin_m": 0.1098923513119946
         },
         {
           "achieved_com_xy": [
-            -0.031041466230746214,
-            -0.0019521149527545777
+            -0.03321774613876871,
+            -0.0021090978311441564
           ],
           "both_feet_in_contact": true,
-          "error_to_target_m": 0.0008883754329181489,
-          "final_support_margin_m": 0.05312342815704046,
-          "max_tilt_deg": 3.771964856094562,
+          "error_to_target_m": 0.0020981691125962865,
+          "final_support_margin_m": 0.05114788100541249,
+          "max_tilt_deg": 4.072186019356391,
           "name": "backward",
           "offset_m": [
             -0.015,
@@ -873,100 +903,100 @@
           "stopped": false,
           "support_polygon_xy": [
             [
-              -0.08430594394352735,
-              -0.1639504345717605
+              -0.08461726646762995,
+              0.04677232621393815
             ],
             [
-              -0.0808599913950858,
-              -0.1653132486916692
+              -0.08353375923126177,
+              -0.16426639524338715
             ],
             [
-              0.1786211302812668,
-              -0.18625359211692832
+              -0.08032422540669171,
+              -0.1655089720228764
             ],
             [
-              0.18845005903475992,
-              -0.06551281307429639
+              0.17894422905321086,
+              -0.18935779477172338
             ],
             [
-              0.185117936099715,
-              0.15063661682638213
+              0.19010952725027705,
+              -0.06873016488321637
             ],
             [
-              0.18249825905884068,
-              0.15110374207592936
+              0.18554475629259914,
+              0.14874099284081405
             ],
             [
-              -0.07700734102674363,
-              0.16641962882222783
+              0.18297693923584613,
+              0.1492168293318407
             ],
             [
-              -0.08412302501800188,
-              0.04616570615669473
+              -0.0763804607056102,
+              0.1669547469672235
             ]
           ],
           "target_com_xy": [
             -0.03136484360703215,
             -0.0011246864166749157
           ],
-          "target_support_margin_m": 0.05279933057652242
+          "target_support_margin_m": 0.05300581317895914
         },
         {
           "achieved_com_xy": [
-            0.0025446265734366813,
-            0.04771613404089906
+            -0.030180329629506772,
+            0.036210011190587005
           ],
           "both_feet_in_contact": true,
-          "error_to_target_m": 0.02186267063266627,
-          "final_support_margin_m": 0.07924136315949754,
-          "max_tilt_deg": 2.849916720750219,
-          "name": "diagonal_left",
+          "error_to_target_m": 0.04484635639938849,
+          "final_support_margin_m": 0.056444592627373974,
+          "max_tilt_deg": 4.27216220355442,
+          "name": "lateral_left",
           "offset_m": [
-            0.03,
-            0.03
+            0.0,
+            0.08
           ],
           "passed": true,
           "stop_event": null,
           "stopped": false,
           "support_polygon_xy": [
             [
-              -0.07775654863719517,
-              0.019872409426924656
+              -0.10149417448795445,
+              -0.15594665950652734
             ],
             [
-              -0.07575301452917536,
-              -0.1351935208472679
+              0.15244273813272885,
+              -0.213837306295522
             ],
             [
-              0.18410710687410925,
-              -0.1519870030657703
+              0.15532137982617034,
+              -0.21329460100466707
             ],
             [
-              0.1891768604151096,
-              -0.11408347960182735
+              0.18217898039344652,
+              -0.09517143926272117
             ],
             [
-              0.19330239003996547,
-              -0.010317972352720264
+              0.1963960732032069,
+              0.10844627146273446
             ],
             [
-              0.1912170793105891,
-              0.14120796699315033
+              -0.05734671050646167,
+              0.1651483335148689
             ],
             [
-              -0.06781769529924511,
-              0.16041630543862956
+              -0.05967406105100673,
+              0.1651476153160012
             ],
             [
-              -0.07418658605037198,
-              0.11849320386497539
+              -0.08591995550109169,
+              0.04757907760171684
             ]
           ],
           "target_com_xy": [
-            0.013635156392967845,
-            0.028875313583325082
+            -0.016364843607032154,
+            0.07887531358332509
           ],
-          "target_support_margin_m": 0.09100620407216195
+          "target_support_margin_m": 0.061065448397873645
         }
       ]
     },
@@ -1254,72 +1284,72 @@
       },
       "passed": true,
       "push_to_fall": {
-        "description": "40 N lateral force pulse (0.1 s) on the base after 1 s of standing; the fall detector must stop the simulation.",
+        "description": "80 N lateral force pulse (0.1 s) on the base after 1 s of standing; the fall detector must stop the simulation.",
         "fall_detected": true,
-        "fall_time_s": 3.429999999999844,
+        "fall_time_s": 2.4899999999999474,
         "metrics": {
-          "any_contact_fraction": 0.9865889212827988,
-          "both_contacts_fraction": 0.9790087463556851,
+          "any_contact_fraction": 0.9694779116465864,
+          "both_contacts_fraction": 0.7477911646586345,
           "com_reference": [
             -0.016364843607032154,
             -0.0011246864166749157
           ],
-          "duration_s": 3.429999999999844,
+          "duration_s": 2.4899999999999474,
           "fall_events": 1,
-          "final_base_height_m": 0.7217796113084687,
+          "final_base_height_m": 0.830207621793696,
           "final_com": [
-            -0.6351724841838252,
-            0.0377872559750065,
-            0.738391470189028
+            -0.279798071694041,
+            0.42394778192464,
+            0.8184089216258001
           ],
-          "final_com_error_m": 0.6200298664555692,
+          "final_com_error_m": 0.5000836620027895,
           "final_left_contact": true,
-          "final_pitch_deg": -25.07585229629749,
-          "final_right_contact": true,
-          "final_roll_deg": 25.13930351485615,
+          "final_pitch_deg": -25.00726767299736,
+          "final_right_contact": false,
+          "final_roll_deg": -11.219872832933206,
           "final_state_finite": true,
-          "final_support_margin_m": -0.44740693876645893,
-          "left_contact_fraction": 0.9865889212827988,
-          "max_com_error_m": 0.6200298664555692,
-          "max_com_speed_mps": 1.7550445999205906,
-          "max_control_effort_nm": 13.955019080713914,
-          "max_pitch_deg": 25.07585229629749,
-          "max_roll_deg": 25.13930351485615,
-          "max_tilt_deg": 25.13930351485615,
-          "max_tracking_error_rad": 0.619112649659357,
-          "mean_total_abs_torque_nm": 48.8428670233136,
-          "min_base_height_m": 0.7217796113084687,
-          "min_support_margin_m": -0.44740693876645893,
+          "final_support_margin_m": -0.2817335395744471,
+          "left_contact_fraction": 0.9694779116465864,
+          "max_com_error_m": 0.5000836620027895,
+          "max_com_speed_mps": 1.0703759743667958,
+          "max_control_effort_nm": 14.254509404441045,
+          "max_pitch_deg": 25.00726767299736,
+          "max_roll_deg": 11.219872832933206,
+          "max_tilt_deg": 25.00726767299736,
+          "max_tracking_error_rad": 0.647471171402369,
+          "mean_total_abs_torque_nm": 50.41986853074092,
+          "min_base_height_m": 0.830207621793696,
+          "min_support_margin_m": -0.2817335395744471,
           "nonfinite_samples": 0,
-          "right_contact_fraction": 0.9790087463556851,
-          "rms_com_error_m": 0.16387158025784873,
-          "rms_control_effort_nm": 9.735416626401031,
-          "rms_tilt_deg": 7.593804984946591,
-          "rms_tracking_error_rad": 0.1395159421250081,
-          "samples": 1715,
+          "right_contact_fraction": 0.7477911646586345,
+          "rms_com_error_m": 0.1885859738697059,
+          "rms_control_effort_nm": 10.38534071666852,
+          "rms_tilt_deg": 7.887849265909963,
+          "rms_tracking_error_rad": 0.12006357967173162,
+          "samples": 1245,
           "worst_tracking_joint": "L_ankle_roll_joint",
-          "zmp_cop_error_max_m": 0.30033947176861314,
-          "zmp_cop_error_mean_m": 0.04011310487452352,
-          "zmp_cop_samples": 1354
+          "zmp_cop_error_max_m": 0.5831088182792178,
+          "zmp_cop_error_mean_m": 0.06831070109205253,
+          "zmp_cop_samples": 906
         },
         "passed": true,
         "stop_event": {
           "cause": {
             "event": {
-              "base_height_m": 0.7217796113084687,
-              "com_speed_mps": 1.7550445999205906,
-              "detail": "base tilt 25.14 deg exceeds 25.00 deg",
+              "base_height_m": 0.830207621793696,
+              "com_speed_mps": 1.0703759743667958,
+              "detail": "base tilt 25.01 deg exceeds 25.00 deg",
               "non_foot_ground_contacts": 0,
-              "pitch_deg": -25.07585229629749,
+              "pitch_deg": -25.00726767299736,
               "reason": "excessive_tilt",
               "reason_text": "excessive_tilt",
-              "roll_deg": 25.13930351485615,
-              "time_s": 3.429999999999844
+              "roll_deg": -11.219872832933206,
+              "time_s": 2.4899999999999474
             },
             "kind": "fall"
           },
           "reason": "excessive_tilt",
-          "time_s": 3.429999999999844
+          "time_s": 2.4899999999999474
         }
       }
     }

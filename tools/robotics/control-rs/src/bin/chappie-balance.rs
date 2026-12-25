@@ -31,6 +31,8 @@ const STAND_MAX_TRACKING_ERROR_RAD: f64 = 0.15;
 const STAND_MIN_CONTACT_FRACTION: f64 = 0.95;
 const STAND_MIN_BASE_HEIGHT_M: f64 = 0.80;
 const PASSIVE_MAX_DURATION_S: f64 = 8.0;
+/// Lateral base force pulse used by Test F to produce a real fall (0.1 s).
+const FAILURE_PUSH_FORCE_N: f64 = 80.0;
 
 // Scenario definitions.
 const STANDING_INDEPENDENT_S: f64 = 10.0;
@@ -141,9 +143,24 @@ fn com_speed(state: &chappie_joint_control::state_estimation::RobotState) -> f64
 // Objective 1: physical robot model validation
 // ---------------------------------------------------------------------------
 fn scenario_model(scene: &Path) -> Result<(Value, bool), ControlError> {
-    let sys = default_system(scene)?;
+    let mut sys = default_system(scene)?;
+    let initial_contacts = sys.last_contacts.clone();
+    // At the exact keyframe the soles touch z = 0 with zero penetration; some
+    // MuJoCo versions emit no contact point until the first step, so measure
+    // foot contact after a short zero-torque settle (10 ms = 5 steps for a
+    // 0.002 s timestep).
+    sys.set_active_control(false);
+    for _ in 0..5 {
+        let out = sys.tick()?;
+        if !out.stepped {
+            break;
+        }
+    }
+    let settled_contacts = sys.last_contacts.clone();
+    let settle_time_s = sys.bridge.time_s();
+    sys.reset()?;
     let state = &sys.last_state;
-    let contacts = &sys.last_contacts;
+    let contacts = &settled_contacts;
     let model = &sys.bridge.model;
     let dims = sys.bridge.sim().dims();
 
@@ -186,7 +203,9 @@ fn scenario_model(scene: &Path) -> Result<(Value, bool), ControlError> {
         "steady_lower_timestep": sys.bridge.timestep_s <= 0.002,
         "support_polygon_valid": state.support_polygon.len() >= 4 && polygon_area > 0.01,
         "com_inside_support": state.support_margin > STAND_MIN_SUPPORT_MARGIN_M,
-        "foot_contact_present": contacts.any_active() && contacts.non_foot_ground_contacts == 0,
+        "foot_contact_present": contacts.any_active()
+            && contacts.non_foot_ground_contacts == 0
+            && initial_contacts.non_foot_ground_contacts == 0,
         "initial_state_finite": state.is_finite(),
     });
     let passed = checks
@@ -212,13 +231,16 @@ fn scenario_model(scene: &Path) -> Result<(Value, bool), ControlError> {
         "foot_support_polygon_xy": state.support_polygon,
         "support_polygon_area_m2": polygon_area,
         "support_margin_m": state.support_margin,
-        "initial_foot_contacts": contacts,
+        "initial_foot_contacts": initial_contacts,
+        "foot_contacts_after_settle": contacts,
+        "settle_time_s": settle_time_s,
         "joint_limits": joint_limits,
         "assumptions": [
             "Scene derived from the upstream Walker S2 URDF with motor actuators; URDF effort limits are used where nonzero, 20 N*m software fallback for zero-effort gripper joints.",
             "Standing height is computed from the URDF leg chain and the foot sole meshes; the lowest foot sole touches z = 0 at the keyframe.",
             "Four self-collision pairs that overlap in the zero pose are excluded (see docs/robotics/phase5-balance.md).",
             "Sensor noise, actuator dynamics (bandwidth, backlash, delay) and compliance are not modelled; MuJoCo is the only physics authority.",
+            "Foot contact is checked after a 10 ms zero-torque settle from the keyframe: the soles touch z = 0 with zero penetration, so a MuJoCo version may emit no contact point at the exact keyframe.",
             "Contact friction and solver settings are the MuJoCo defaults with elliptic cone, impratio 10, implicitfast 2 ms timestep; this is not a validated contact model of the physical robot."
         ],
         "checks": checks,
@@ -311,7 +333,7 @@ fn scenario_shift(scene: &Path) -> Result<(Value, bool), ControlError> {
         ("baseline", 0.0, 0.0),
         ("forward", 0.04, 0.0),
         ("backward", -0.015, 0.0),
-        ("diagonal_left", 0.03, 0.03),
+        ("lateral_left", 0.0, 0.08),
     ];
     let mut results: Vec<Value> = Vec::new();
     let mut baseline_com = [0.0; 2];
@@ -322,7 +344,7 @@ fn scenario_shift(scene: &Path) -> Result<(Value, bool), ControlError> {
         run_simple(&mut sys, 1.0)?;
         if !sys.is_stopped() {
             sys.set_com_target(dx, dy)?;
-            run_simple(&mut sys, 3.0)?;
+            run_simple(&mut sys, 5.0)?;
         }
         let state = &sys.last_state;
         let metrics = sys.metrics();
@@ -362,19 +384,19 @@ fn scenario_shift(scene: &Path) -> Result<(Value, bool), ControlError> {
     }
     let forward_dx = achieved.get("forward").map(|c| c[0] - baseline_com[0]).unwrap_or(0.0);
     let backward_dx = achieved.get("backward").map(|c| c[0] - baseline_com[0]).unwrap_or(0.0);
-    let lateral_dy = achieved.get("diagonal_left").map(|c| c[1] - baseline_com[1]).unwrap_or(0.0);
+    let lateral_dy = achieved.get("lateral_left").map(|c| c[1] - baseline_com[1]).unwrap_or(0.0);
     let checks = json!({
         "all_targets_stable": all_sub_ok,
         "forward_shift_demonstrated": forward_dx >= 0.03,
         "backward_shift_demonstrated": backward_dx <= -0.005,
-        "lateral_shift_demonstrated": lateral_dy >= 0.015,
+        "lateral_shift_demonstrated": lateral_dy >= 0.025,
     });
     let passed = all_sub_ok
         && checks["forward_shift_demonstrated"] == Value::Bool(true)
         && checks["backward_shift_demonstrated"] == Value::Bool(true)
         && checks["lateral_shift_demonstrated"] == Value::Bool(true);
     let value = json!({
-        "description": "COM reference shifted inside the support polygon (1 s hold at home, then 3 s at the shifted reference).",
+        "description": "COM reference shifted inside the support polygon (1 s hold at home, then 5 s at the shifted reference).",
         "baseline_com_xy": baseline_com,
         "achieved_forward_dx_m": forward_dx,
         "achieved_backward_dx_m": backward_dx,
@@ -531,7 +553,7 @@ fn scenario_failure(scene: &Path) -> Result<(Value, bool), ControlError> {
         if sys.is_stopped() {
             break;
         }
-        sys.set_disturbance(1, 40.0);
+        sys.set_disturbance(1, FAILURE_PUSH_FORCE_N);
         let out = sys.tick()?;
         if !out.stepped || out.stopped {
             break;
@@ -550,7 +572,7 @@ fn scenario_failure(scene: &Path) -> Result<(Value, bool), ControlError> {
         && metrics.nonfinite_samples == 0
         && metrics.final_state_finite;
     let push_fall = json!({
-        "description": "40 N lateral force pulse (0.1 s) on the base after 1 s of standing; the fall detector must stop the simulation.",
+        "description": "80 N lateral force pulse (0.1 s) on the base after 1 s of standing; the fall detector must stop the simulation.",
         "fall_detected": detected,
         "fall_time_s": fall_time,
         "stop_event": stop_json(stop.as_ref()),
